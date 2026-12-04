@@ -36,3 +36,10 @@ unregistered (resource groups and RBAC are `Microsoft.Resources` and `Microsoft.
 Microsoft Graph).
 
 Verdict: PASS
+
+## Post-merge fix 2 — 2026-12-04, range `main...fix/oidc-immutable-subject` (DD-INF4-17)
+
+No blocker, critical or major finding. One info: print az's failure output with the token redacted, in case a CLI
+failure ever repeats it. Done test-first (TD-24 case "the login error repeats the token").
+
+Verdict: PASS

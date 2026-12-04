@@ -649,7 +649,8 @@ case " $* " in
   *" storage account show "*--query\ id*) echo "/subscriptions/00000000-0000-4000-8000-000000000000/resourceGroups/demo-tfstate/providers/Microsoft.Storage/storageAccounts/demotfstate";;
   *" account show "*tenantId*) echo "11111111-1111-4111-8111-111111111111";;
   *" account show "*) [[ -n ${STUB_SUBSCRIPTION:-} ]] || exit 1; echo "$STUB_SUBSCRIPTION";;
-  *" login "*) exit "${STUB_LOGIN_EXIT:-0}";;
+  *" login "*) [[ ${STUB_LOGIN_EXIT:-0} == 0 ]] || echo "ERROR: AADSTS700213: No matching federated identity record found for presented assertion subject" >&2
+    [[ ${STUB_LOGIN_LEAK:-0} == 0 ]] || echo "DEBUG: request $*" >&2; exit "${STUB_LOGIN_EXIT:-0}";;
   *" ad signed-in-user show "*) echo "77777777-7777-4777-8777-777777777777";;
   *" ad app list "*-smtp*-o\ tsv*) if [[ ${STUB_SMTP_APP:-0} == 1 ]]; then printf 'aaaaaaaa-0000-4000-8000-000000000001\naaaaaaaa-0000-4000-8000-000000000002\n'; fi;;
   *" ad app list "*-smtp*-o\ json*) if [[ ${STUB_SMTP_APP:-0} == 1 ]]; then echo '{"id": "aaaaaaaa-0000-4000-8000-000000000001", "appId": "aaaaaaaa-0000-4000-8000-000000000002"}'; else echo null; fi;;
@@ -659,7 +660,8 @@ case " $* " in
   *" ad app create "*) echo "66666666-6666-4666-8666-666666666666";;
   *" ad sp list "*) if [[ ${STUB_EXISTING:-0} == 1 ]]; then echo "88888888-8888-4888-8888-888888888888"; fi;;
   *" ad sp create "*) echo "88888888-8888-4888-8888-888888888888";;
-  *" federated-credential list "*|*" role assignment list "*|*" ad app permission list "*) [[ ${STUB_EXISTING:-0} == 1 ]] && echo 1 || echo 0;;
+  *" federated-credential list "*) printf '%s' "${STUB_FEDERATED:-[]}";;
+  *" role assignment list "*|*" ad app permission list "*) [[ ${STUB_EXISTING:-0} == 1 ]] && echo 1 || echo 0;;
   *" resource show "*) echo '{"latest": "rev-1", "ready": "rev-1", "provisioning": "Succeeded"}';;
   *" keyvault list-deleted "*) echo "${STUB_DELETED_VAULTS:-0}";;
   *" group exists "*) echo "${STUB_GROUP_EXISTS:-false}";;
@@ -693,6 +695,7 @@ case " $* " in
   *" auth token "*) echo "gh-cli-stub-token";;
   *" secret set "*) { printf '%s=' "$3"; cat; echo; } >> "$STUB_LOG.stdin";;
   *" --paginate "*deployment-branch-policies*) printf '%b' "${STUB_POLICIES:-}";;
+  *actions/oidc/customization/sub*) if [[ -n ${STUB_OIDC_SUB:-} ]]; then printf '%s' "$STUB_OIDC_SUB"; else echo '{"use_default": true}'; fi;;
 esac
 exit 0
 '''
@@ -1202,7 +1205,10 @@ class TerraformDemoTests(unittest.TestCase):
                     self.assertNotIn(secret, result.stdout + result.stderr)
         failures = {'no client ID': ({'AZURE_CLIENT_ID': None}, 'AZURE_CLIENT_ID'),
                     'no OIDC token': ({'STUB_OIDC_EXIT': '22'}, 'id-token: write'),
-                    'the login fails': ({'STUB_LOGIN_EXIT': '1'}, 'federated credential')}
+                    # The owner's first run: Entra's reason must reach the log (it holds no token).
+                    'the login fails': ({'STUB_LOGIN_EXIT': '1'}, 'AADSTS700213'),
+                    # Review: whatever az prints, the token is redacted before it reaches the log.
+                    'the login error repeats the token': ({'STUB_LOGIN_EXIT': '1', 'STUB_LOGIN_LEAK': '1'}, '--federated-token ***')}
         for case, (env, message) in failures.items():
             with self.subTest(case=case):
                 world = StubWorld(replace_test=True)
@@ -1242,6 +1248,7 @@ class TerraformDemoTests(unittest.TestCase):
             owners_path = world.root / TF / 'owners.auto.tfvars.json'
             owners_file = json.loads(owners_path.read_text()) if owners_path.exists() else {}
 
+            secrets['STUB_FEDERATED'] = json.dumps([{'name': 'github-demo', 'subject': f'repo:{REPO}:environment:demo'}])
             world.log.write_text('')
             again, calls_again = world.run('bootstrap.sh', REPO, STUB_EXISTING='1', **secrets)
 
@@ -1254,6 +1261,15 @@ class TerraformDemoTests(unittest.TestCase):
             smtp, calls_smtp = world.run('bootstrap.sh', REPO, STUB_EXISTING='1', STUB_SMTP_APP='1', **secrets)
             world.log.write_text('')
             smtp_owned, calls_smtp_owned = world.run('bootstrap.sh', REPO, STUB_EXISTING='1', STUB_SMTP_APP='1', STUB_SMTP_OWNED='1', **secrets)
+            # The owner's first workflow run: this repository's OIDC tokens carry the immutable subject
+            # (repo:<owner>@<id>/<repo>@<id>), so the credential must follow GitHub's own prefix, and an existing one is updated.
+            immutable = {**secrets, 'STUB_OIDC_SUB': json.dumps({'use_default': True, 'use_immutable_subject': True,
+                                                                 'sub_claim_prefix': 'repo:octo-owner@1001/resume-builder@2002'})}
+            world.log.write_text('')
+            moved, calls_moved = world.run('bootstrap.sh', REPO, STUB_EXISTING='1', **immutable)
+            # A customised subject (other claims) cannot be predicted: stop before anything is created.
+            world.log.write_text('')
+            custom, calls_custom = world.run('bootstrap.sh', REPO, **{**secrets, 'STUB_OIDC_SUB': json.dumps({'use_default': False, 'include_claim_keys': ['repo', 'context']})})
             # Review D1: a failing lookup of the SMTP service principal stops the bootstrap instead of skipping it.
             world.log.write_text('')
             smtp_fail, _ = world.run('bootstrap.sh', REPO, STUB_EXISTING='1', STUB_SMTP_APP='1', STUB_SMTP_SP_EXIT='1', **secrets)
@@ -1273,7 +1289,7 @@ class TerraformDemoTests(unittest.TestCase):
             self.assertIn(part, storage)
         self.assertIn('--enable-versioning true', calls)
         self.assertRegex(calls, r'az storage container create .*--auth-mode login')
-        federated = next(line for line in calls.splitlines() if 'federated-credential create' in line)
+        federated = next((line for line in calls.splitlines() if 'federated-credential create' in line), '')
         for part in (f'repo:{REPO}:environment:demo', 'https://token.actions.githubusercontent.com', 'api://AzureADTokenExchange'):
             self.assertIn(part, federated)
         self.assertRegex(calls, r'az role assignment create .*--role Owner .*--scope /subscriptions/00000000-0000-4000-8000-000000000000(\s|$)')
@@ -1320,6 +1336,15 @@ class TerraformDemoTests(unittest.TestCase):
         self.assertIn(f'az ad app owner add --id aaaaaaaa-0000-4000-8000-000000000001 --owner-object-id {WORKFLOW_SP}', calls_smtp)
         self.assertRegex(calls_smtp, r'az rest --method post --url https://graph\.microsoft\.com/v1\.0/servicePrincipals/aaaaaaaa-0000-4000-8000-000000000003/owners/\$ref')
         self.assertNotIn('ad app owner add', calls_smtp_owned)
+        self.assertEqual(moved.returncode, 0, moved.stdout + moved.stderr)
+        self.assertIn(f'gh api repos/{REPO}/actions/oidc/customization/sub', calls_moved)
+        update = next((line for line in calls_moved.splitlines() if 'federated-credential update' in line), '')
+        self.assertIn('--federated-credential-id github-demo', update)
+        self.assertIn('"subject":"repo:octo-owner@1001/resume-builder@2002:environment:demo"', update)
+        self.assertNotIn('federated-credential create', calls_moved)
+        self.assertNotEqual(custom.returncode, 0)
+        self.assertIn('OIDC subject', custom.stderr)
+        self.assertNotIn('az group create', calls_custom)
         self.assertNotEqual(smtp_fail.returncode, 0)
         self.assertIn('service principal of demo-smtp', smtp_fail.stderr)
         self.assertNotIn('servicePrincipals/aaaaaaaa-0000-4000-8000-000000000003/owners/$ref', calls_smtp_owned)
@@ -1335,10 +1360,14 @@ class TerraformDemoTests(unittest.TestCase):
                                                      'atlas_org_id = "0123456789abcdef01234567"\n')
             (module / 'owners.auto.tfvars.json').write_text(json.dumps({'entra_owner_ids': [ME]}))
             env = {'PATH': str(world.bin), 'HOME': world.tmp.name, 'TF_PLUGIN_CACHE_DIR': str(PLUGINS), 'CHECKPOINT_DISABLE': '1'}
+            # .terraform is shared with the working module, which may already be on the owner's remote state: what
+            # matters is that reading the inputs leaves it as it was.
+            marker = module / '.terraform' / 'terraform.tfstate'
+            before = marker.read_bytes() if marker.exists() else None
             result = subprocess.run(['bash', '-c', 'source scripts/demo/lib.sh && read_inputs && printf "%s %s %s %s\\n%s\\n" '
                                      '"$SUBSCRIPTION_ID" "$PREFIX" "$OWNER" "$LOCATION" "$TFVARS_JSON"'],
                                     cwd=world.root, env=env, capture_output=True, text=True, timeout=120)
-            backend_state = (module / '.terraform' / 'terraform.tfstate').exists() and 'azurerm' in (module / '.terraform' / 'terraform.tfstate').read_text()
+            after = marker.read_bytes() if marker.exists() else None
         finally:
             world.close()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -1348,7 +1377,7 @@ class TerraformDemoTests(unittest.TestCase):
         self.assertEqual(tfvars['alert_email'], 'owner@example.invalid')
         self.assertEqual(tfvars['entra_owner_ids'], [ME])
         self.assertNotIn('smtp_host', tfvars, 'unset inputs stay unset')
-        self.assertFalse(backend_state, 'reading the inputs configured the backend')
+        self.assertEqual(before, after, 'reading the inputs changed the backend configuration')
 
     def test_td16_up_tells_an_unreachable_registry_from_a_private_package(self):
         cases = {'GHCR answers 503': {'STUB_MANIFEST_CODE': '503'}, 'the token request fails': {'STUB_TOKEN_CODE': '502'},

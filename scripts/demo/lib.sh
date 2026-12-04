@@ -70,15 +70,18 @@ read_inputs() {
 # OIDC token has expired, so a long script calls this again before az needs a new token (DD-INF4-06). Elsewhere a no-op.
 ci_login() {
   [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL:-} ]] || return 0
-  local name token
+  local name token answer
   for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID ACTIONS_ID_TOKEN_REQUEST_TOKEN; do
     [[ -n ${!name:-} ]] || fail "preflight: $name is not set (the environment demo's variables: run scripts/demo/bootstrap.sh)"
   done
   token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" 2>/dev/null |
     jq -r '.value // empty') || token=''
   [[ -n $token ]] || fail "preflight: the GitHub OIDC token could not be read (the workflow needs permissions: id-token: write)"
-  az login --service-principal -u "$AZURE_CLIENT_ID" -t "$AZURE_TENANT_ID" --federated-token "$token" --output none >/dev/null 2>&1 ||
+  # Entra's answer names the subject it got and the reason; the token is redacted in case az ever repeats it.
+  if ! answer=$(az login --service-principal -u "$AZURE_CLIENT_ID" -t "$AZURE_TENANT_ID" --federated-token "$token" --output none 2>&1); then
+    printf '%s\n' "${answer//"$token"/***}" >&2
     fail "preflight: the Azure login with the OIDC token failed (the federated credential of $AZURE_CLIENT_ID: run scripts/demo/bootstrap.sh)"
+  fi
   az account set --subscription "$AZURE_SUBSCRIPTION_ID" >/dev/null 2>&1 || fail "preflight: cannot select subscription $AZURE_SUBSCRIPTION_ID"
   export ARM_USE_OIDC=true ARM_CLIENT_ID=$AZURE_CLIENT_ID ARM_TENANT_ID=$AZURE_TENANT_ID ARM_SUBSCRIPTION_ID=$AZURE_SUBSCRIPTION_ID
 }

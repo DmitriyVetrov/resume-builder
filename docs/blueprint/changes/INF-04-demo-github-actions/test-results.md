@@ -64,3 +64,12 @@ and its blob-role count also counted the `role assignment list` lines (it now co
 |---|---|---|
 | `python3 -B -m unittest -k td25 test_terraform_demo` (red) | 1 | `az provider register --namespace Microsoft.Storage … --wait` not found before `az storage account create`. |
 | `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. |
+
+## Post-merge fix 2 — 2026-12-04 (DD-INF4-17)
+
+| Command | Exit | Result |
+|---|---|---|
+| `python3 -B -m unittest -k td24 -k td25 test_terraform_demo` (red) | 1 | 2 failures, assertions: Entra's `AADSTS700213` not in the output; no federated credential created when the list answers JSON (the stub now answers `-o json`, and TD-25 expects the subject from GitHub's customisation). |
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. TD-26's check changed as in DD-INF4-17. |
+| `python3 -B -m unittest -k td24 test_terraform_demo` (red, review info) | 1 | `--federated-token ***` not in the output when az repeats its arguments. |
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. |

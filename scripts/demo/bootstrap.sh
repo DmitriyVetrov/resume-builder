@@ -32,6 +32,13 @@ repo_owner=$(tr '[:upper:]' '[:lower:]' <<<"${repo%%/*}")
 [[ $repo_owner == "$OWNER" ]] ||
   fail "preflight: github_owner ($OWNER) is not the repository's owner ($repo_owner): the workflow pushes images with the repository's token"
 tenant=$(az account show --query tenantId -o tsv)
+# The subject GitHub puts into this repository's OIDC tokens: repo:<owner>/<repo>, or, with immutable IDs (the default
+# for newer repositories), repo:<owner>@<id>/<repo>@<id>; then :environment:demo (the owner's first run, 2026-12-04).
+oidc=$(gh api "repos/$repo/actions/oidc/customization/sub") || fail "preflight: cannot read the OIDC subject format of $repo"
+[[ $(jq -r '.use_default' <<<"$oidc") == true ]] ||
+  fail "preflight: $repo customises its OIDC subject (include_claim_keys); bootstrap.sh supports GitHub's default subject only"
+subject_prefix=$(jq -r 'if .use_immutable_subject == true and ((.sub_claim_prefix // "") != "") then .sub_claim_prefix else empty end' <<<"$oidc")
+subject="${subject_prefix:-repo:$repo}:environment:demo"
 
 # The trust boundary first: the identity created below trusts runs in the environment demo, so before it exists the
 # environment must deploy from the branch main only. Every other policy goes, also a tag named main (review R1).
@@ -96,17 +103,23 @@ retry az storage container create -n tfstate --account-name "$account" --subscri
   fail "cannot create the container tfstate (a new role can take a few minutes: run bootstrap.sh again)"
 
 app_name=$PREFIX-github-demo
-subject="repo:$repo:environment:demo"
 stage "identity: Entra application $app_name for $subject"
 app=$(az ad app list --display-name "$app_name" --query '[0].appId' -o tsv) || fail "cannot list Entra applications"
 [[ -n $app ]] || app=$(az ad app create --display-name "$app_name" --sign-in-audience AzureADMyOrg --query appId -o tsv) ||
   fail "cannot create the Entra application $app_name"
 sp=$(az ad sp list --filter "appId eq '$app'" --query '[0].id' -o tsv) || fail "cannot list service principals"
 [[ -n $sp ]] || sp=$(retry az ad sp create --id "$app" --query id -o tsv) || fail "cannot create the service principal of $app_name"
-if [[ $(az ad app federated-credential list --id "$app" --query "length([?subject=='$subject'])" -o tsv) == 0 ]]; then
-  az ad app federated-credential create --id "$app" --output none --parameters "$(jq -cn --arg subject "$subject" \
-    '{name: "github-demo", issuer: "https://token.actions.githubusercontent.com", subject: $subject, audiences: ["api://AzureADTokenExchange"]}')" ||
-    fail "cannot add the federated credential for $subject"
+credentials=$(az ad app federated-credential list --id "$app" -o json) || fail "cannot list the federated credentials of $app_name"
+if [[ $(jq --arg subject "$subject" '[.[] | select(.subject == $subject)] | length' <<<"$credentials") == 0 ]]; then
+  parameters=$(jq -cn --arg subject "$subject" \
+    '{name: "github-demo", issuer: "https://token.actions.githubusercontent.com", subject: $subject, audiences: ["api://AzureADTokenExchange"]}')
+  if [[ $(jq '[.[] | select(.name == "github-demo")] | length' <<<"$credentials") != 0 ]]; then
+    az ad app federated-credential update --id "$app" --federated-credential-id github-demo --parameters "$parameters" --output none ||
+      fail "cannot update the federated credential to $subject"
+  else
+    az ad app federated-credential create --id "$app" --parameters "$parameters" --output none ||
+      fail "cannot add the federated credential for $subject"
+  fi
 fi
 retry grant "$sp" ServicePrincipal Owner "/subscriptions/$SUBSCRIPTION_ID" || fail "cannot give $app_name Owner on the subscription"
 retry grant "$sp" ServicePrincipal "Storage Blob Data Contributor" "$account_id" || fail "cannot give $app_name Storage Blob Data Contributor on $account"
