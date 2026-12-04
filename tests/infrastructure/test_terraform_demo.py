@@ -1263,6 +1263,10 @@ class TerraformDemoTests(unittest.TestCase):
         # Review R1: the inputs are read in a scratch folder, before any state exists; Terraform is initialised only on it.
         self.assertNotRegex(calls, r'-backend=false')
         self.assertNotRegex(calls, rf'terraform -chdir=\S*{TF} console')
+        # A new subscription has Microsoft.Storage unregistered, and the Storage API then answers SubscriptionNotFound
+        # (the owner's first bootstrap, 2026-12-04): register it, and wait, before the first storage call.
+        self.assertIn('az provider register --namespace Microsoft.Storage --subscription 00000000-0000-4000-8000-000000000000 --wait', calls)
+        self.assertLess(calls.index('az provider register --namespace Microsoft.Storage'), calls.index('az storage account create'))
         storage = next(line for line in calls.splitlines() if line.startswith('az storage account create'))
         for part in ('-n demotfstate', '-g demo-tfstate', f'-l {DEMO_LOCATION}', '--allow-blob-public-access false',
                      '--allow-shared-key-access false', '--min-tls-version TLS1_2'):

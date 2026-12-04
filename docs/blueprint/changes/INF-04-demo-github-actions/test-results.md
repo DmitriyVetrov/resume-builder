@@ -57,3 +57,10 @@ and its blob-role count also counted the `role assignment list` lines (it now co
 | Command | Exit | Result |
 |---|---|---|
 | `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` | 0 | **27 tests, OK** (137 s); `Blueprint structure OK`; 16 + 16 workflow policy tests OK. |
+
+## Post-merge fix — 2026-12-04 (DD-INF4-16)
+
+| Command | Exit | Result |
+|---|---|---|
+| `python3 -B -m unittest -k td25 test_terraform_demo` (red) | 1 | `az provider register --namespace Microsoft.Storage … --wait` not found before `az storage account create`. |
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. |

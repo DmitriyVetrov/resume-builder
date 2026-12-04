@@ -80,9 +80,13 @@ state_rg=$PREFIX-tfstate
 account=${PREFIX}tfstate
 stage "state: storage account $account in $state_rg ($LOCATION)"
 az group create -n "$state_rg" -l "$LOCATION" --subscription "$SUBSCRIPTION_ID" --output none || fail "cannot create the resource group $state_rg"
+# A new subscription has its resource providers unregistered, and the Storage API then answers SubscriptionNotFound.
+# Terraform registers what the stand needs itself; this script calls Storage directly, so it registers it first.
+az provider register --namespace Microsoft.Storage --subscription "$SUBSCRIPTION_ID" --wait --output none ||
+  fail "cannot register the resource provider Microsoft.Storage in subscription $SUBSCRIPTION_ID"
 az storage account create -n "$account" -g "$state_rg" -l "$LOCATION" --subscription "$SUBSCRIPTION_ID" --sku Standard_LRS --kind StorageV2 \
   --min-tls-version TLS1_2 --https-only true --allow-blob-public-access false --allow-shared-key-access false --output none ||
-  fail "cannot create the storage account $account (the name is global: choose another prefix if it is taken)"
+  fail "cannot create the storage account $account (its message is above; if the name is taken, it is global: choose another prefix)"
 az storage account blob-service-properties update --account-name "$account" -g "$state_rg" --subscription "$SUBSCRIPTION_ID" \
   --enable-versioning true --output none || fail "cannot turn on blob versioning for $account"
 account_id=$(az storage account show -n "$account" -g "$state_rg" --subscription "$SUBSCRIPTION_ID" --query id -o tsv)

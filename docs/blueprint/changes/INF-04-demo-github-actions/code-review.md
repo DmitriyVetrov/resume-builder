@@ -28,3 +28,11 @@ Findings: **none.** The JSON lookup fixes the multi-field parsing defect, and a 
 stops the bootstrap.
 
 Verdict: PASS
+
+## Post-merge fix — 2026-12-04, range `main...fix/bootstrap-provider-registration` (DD-INF4-16)
+
+Findings: **none.** No other direct `az` call of `bootstrap.sh` needs a provider that a new subscription leaves
+unregistered (resource groups and RBAC are `Microsoft.Resources` and `Microsoft.Authorization`; Entra calls go to
+Microsoft Graph).
+
+Verdict: PASS
