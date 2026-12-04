@@ -40,6 +40,9 @@ class StaticPolicy(unittest.TestCase):
             self.assertEqual(body.count('actions/checkout@'), body.count('persist-credentials: false'))
             if name in ('backend', 'frontend'):
                 self.assertNotRegex(body, r'(?m)^\s+needs:')
+            # CI-01 (owner decision, 2026-12-04): E2E runs on demand only (Run workflow); every other job on each push and PR.
+            conditions = re.findall(r'(?m)^    if:\s*(.+)$', body)
+            self.assertEqual(conditions, ["github.event_name == 'workflow_dispatch'"] if name == 'e2e' else [], name)
         action_lines = re.findall(r'(?m)^\s*-?\s*uses:\s*(.+)$', text)
         self.assertTrue(action_lines, 'workflow must contain pinned actions')
         for line in action_lines:
