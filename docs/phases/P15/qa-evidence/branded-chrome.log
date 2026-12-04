@@ -1,0 +1,7 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [chrome] › real-stack/journey.spec.ts:138:1 › J01 sign-up to account deletion, through every main screen, with Unicode names (AC-P14-05) (1.1m)
+
+  1 passed (1.1m)
+Google Chrome 157.0.8103.78 

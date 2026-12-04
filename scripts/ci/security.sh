@@ -13,8 +13,9 @@ docker run --rm --user "$scanner_user" -v "$ROOT:/work:ro" -v "$git_common_dir:$
 docker run --rm --user "$scanner_user" -v "$ROOT:/work:ro" -w /work "$(image OSV_SCANNER)" scan --config=/work/osv-scanner.toml --lockfile=/work/tests/contract/package-lock.json
 mapfile -d '' backend_locks < <(find backend -type f -name packages.lock.json -print0 | sort -z)
 if (( ${#backend_locks[@]} == 0 )); then echo 'No backend packages.lock.json found' >&2; exit 1; fi
+# --allow-no-lockfiles: a project without packages (ResumeBuilder.Domain) has an empty lock file, which is otherwise exit 128.
 for lock in frontend/package-lock.json tests/e2e/package-lock.json tests/rendering/package-lock.json "${backend_locks[@]}"; do
-  docker run --rm --user "$scanner_user" -v "$ROOT:/work:ro" -w /work "$(image OSV_SCANNER)" scan --lockfile="/work/$lock"
+  docker run --rm --user "$scanner_user" -v "$ROOT:/work:ro" -w /work "$(image OSV_SCANNER)" scan --allow-no-lockfiles --lockfile="/work/$lock"
 done
-docker run --rm --user "$scanner_user" -v "$ROOT:/work:ro" -w /work "$(image ACTIONLINT)" -color .github/workflows/ci.yml
-docker run --rm --user "$scanner_user" -v "$ROOT:/work:ro" -w /work "$(image SHELLCHECK)" -e SC1091 scripts/ci/*.sh
+docker run --rm --user "$scanner_user" -v "$ROOT:/work:ro" -w /work "$(image ACTIONLINT)" -color .github/workflows/ci.yml .github/workflows/deploy.yml
+docker run --rm --user "$scanner_user" -v "$ROOT:/work:ro" -w /work "$(image SHELLCHECK)" -e SC1091 scripts/ci/*.sh scripts/release/*.sh

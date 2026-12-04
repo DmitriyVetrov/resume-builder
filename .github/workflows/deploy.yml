@@ -1,0 +1,36 @@
+# P15 (ADR-057 §6, DD-P15-10): manual production release. The job only calls scripts/release/deploy.sh, which logs in
+# to Azure with this job's OIDC token: no cloud secret exists. Required reviewers on the `production` environment and
+# the federated credential are repository and Entra settings made at go-live (docs/operations/release-checklist.md).
+name: deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 60
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      ACR_NAME: ${{ vars.ACR_NAME }}
+      PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}
+      DEPLOY_PARAMETERS: release-records/main.parameters.json
+      DEPLOY_PARAMETERS_JSON: ${{ vars.DEPLOY_PARAMETERS_JSON }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: bash scripts/release/write-parameters.sh
+      - run: bash scripts/release/deploy.sh

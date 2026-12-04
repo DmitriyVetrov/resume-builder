@@ -56,7 +56,9 @@ public sealed class P06FixtureTests
   }
   private sealed class Clock : IClock
   {
-    public DateTimeOffset UtcNow { get; set; } = new(2026, 11, 3, 12, 0, 0, TimeSpan.Zero);
+    // P14 (DD-P14-02): near the wall clock, as P07Clock. A fixed date made the persistent session cookie (clock + 14 days)
+    // expire in real time, and HttpClient's cookie container dropped it from 2026-11-17 on.
+    public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
   }
   private sealed class EmailSink : IEmailSink
   {
@@ -111,6 +113,8 @@ public sealed class P06FixtureTests
         services.RemoveAll<IEmailOutboxStore>(); services.AddSingleton<IEmailOutboxStore>(stores);
         // DD-P07-16: these memory stores hold no resume data, and the real purger would reach the unreachable Mongo address.
         services.RemoveAll<IAccountOwnedDataPurger>();
+        // MCP-01 (DD-MCP-30): the account's connected apps, in memory like the other account stores here.
+        services.RemoveAll<ResumeBuilder.Application.OAuth.IOAuthGrants>(); services.AddSingleton<ResumeBuilder.Application.OAuth.IOAuthGrants>(new NoGrants());
         services.RemoveAll<IAccountResumeExportSource>();
       });
     }
@@ -822,4 +826,12 @@ public sealed class P06FixtureTests
     Assert.Null(await ticketStore.RetrieveAsync(sessionId.ToString(), TestContext.Current.CancellationToken));
   }
 
+}
+
+/// <summary>MCP-01: no connected apps; revoking is a no-op.</summary>
+internal sealed class NoGrants : ResumeBuilder.Application.OAuth.IOAuthGrants
+{
+  public Task<IReadOnlyList<ResumeBuilder.Application.OAuth.ConnectedApp>> ListAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ResumeBuilder.Application.OAuth.ConnectedApp>>([]);
+  public Task<bool> RevokeAsync(Guid accountId, string grantId, CancellationToken cancellationToken) => Task.FromResult(false);
+  public Task RevokeAllAsync(Guid accountId, CancellationToken cancellationToken) => Task.CompletedTask;
 }

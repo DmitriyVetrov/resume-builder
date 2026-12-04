@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { EditorApi, RESUME_ID } from './editor-fixture';
 
 // UI-01, ADR-053: the theme reaches the controls, follows the OS by default, can be switched,

@@ -1,0 +1,5 @@
+user=1654
+shell=none
+readiness without Mongo=503
+info: ResumeBuilder.Infrastructure.RestoreReconciliation[50]
+      restore_reconciled ledger_loaded=0 accounts_erased=0 resumes_purged=0 photos_deleted=0 photo_references_cleared=0 trash_purged=0 snapshots_deleted=0 orphan_photos=0 orphan_owners=0

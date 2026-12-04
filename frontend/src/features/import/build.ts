@@ -1,7 +1,9 @@
 import { blankResumeDocument, TITLE_LIMIT, type ResumeDocument } from '../../entities/resume';
 import { resetDesign, setLanguage, setPlacement, switchTemplate } from '../../entities/resume/design-operations';
+import { deriveContactUrl } from '../../entities/resume/contact-link';
 import { addSection, clampCodePoints, LIMITS, newContact, newEntry, newListItem, newSection, type Entry, type Section } from '../../entities/resume/operations';
 import { normalizeBlocks, type Block, type Inline } from '../../entities/resume/rich-text';
+import { isSafeUrl } from '../../entities/resume/safe-url';
 import { markupToInlines } from './markup';
 import type { ImportDraft, ImportDraftBlock, ImportDraftDate, ImportDraftSection, ImportReport, ImportWarning } from './types';
 
@@ -9,6 +11,15 @@ export type BuildContext = { columns: 1 | 2; sidebarSide: 'left' | 'right' | nul
 
 /** D-10, ADR-023: neutral form labels for the sidebar's name–detail pairs (O-4); never printed. */
 const SIDEBAR_LABELS = { title: 'Name', organization: 'Detail', location: null };
+
+/**
+ * IMP-02 DD-IMP2-06: a contact drawn as a link keeps the link's own target when it is safe and is not what the text
+ * derives anyway ("LinkedIn" → its profile URL); otherwise null, and the URL is derived at render time (FR-HDR-04).
+ */
+function contactUrlOf(markup: string, text: string): string | null {
+  const link = markupToInlines(markup).find(inline => inline.kind === 'link');
+  return link?.kind === 'link' && isSafeUrl(link.url) && link.url !== deriveContactUrl(text) ? link.url : null;
+}
 
 /** The text of draft markup, for the fields that hold plain strings. */
 const plainOf = (value: string | null) => markupToInlines(value ?? '').map(inline => inline.kind === 'text' ? inline.value : inline.kind === 'link' ? inline.children.map(child => child.value).join('') : ' ').join('').trim();
@@ -81,7 +92,10 @@ export function buildDocument(draft: ImportDraft, context: BuildContext): { docu
       headline: clamp(plainOf(draft.headline), LIMITS.headline, 'Headline'),
       showPhoto: true,
       contacts: cut(draft.contacts, LIMITS.contacts, 'Contacts', 'contacts')
-        .map((contact, index) => ({ ...newContact(), text: clamp(plainOf(contact.text), LIMITS.contact, `Contact ${index + 1}`), kind: contact.kind }))
+        .map((contact, index) => {
+          const text = clamp(plainOf(contact.text), LIMITS.contact, `Contact ${index + 1}`);
+          return { ...newContact(), text, url: contactUrlOf(contact.text, text), kind: contact.kind };
+        })
         .filter(contact => contact.text),
     },
     sections: [],

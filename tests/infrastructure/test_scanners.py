@@ -11,14 +11,13 @@ from infra_helpers import image_for, read, run
 class Scanners(unittest.TestCase):
     def test_contract_waivers_are_exact_and_contract_scan_only(self):
         waivers = tomllib.loads(read('osv-scanner.toml'))['IgnoredVulns']
-        expected = {'GHSA-qxc2-j82w-r537', 'GHSA-f23m-r3pf-42rh',
-                    'GHSA-r5fr-rjxr-66jc', 'GHSA-xxjr-mmjv-4gpg',
-                    'GHSA-g3hv-75wg-m249', 'GHSA-w5hq-g745-h8pq'}
+        # The DD-P03-22 set expired on 2026-11-17; five are fixed by overrides, one is renewed (P14 DD-P14-21).
+        expected = {'GHSA-qxc2-j82w-r537'}
         self.assertEqual({entry['id'] for entry in waivers}, expected)
         self.assertEqual(len(waivers), len(expected))
         for entry in waivers:
-            self.assertEqual(str(entry['ignoreUntil']), '2026-11-17')
-            self.assertIn('P02 contract-test dev dependency only', entry['reason'])
+            self.assertEqual(str(entry['ignoreUntil']), '2027-02-28')
+            self.assertIn('dev-only contract mock, not shipped', entry['reason'])
         script = read('scripts/ci/security.sh')
         contract_lines = [line for line in script.splitlines() if 'scan ' in line and '--lockfile=' in line]
         self.assertEqual(len(contract_lines), 2)

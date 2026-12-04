@@ -1,0 +1,59 @@
+# INF-04 (ADR-058 Amendment 3): the demo stand from the GitHub UI (Actions -> demo -> Run workflow). The one run step
+# is scripts/demo/ci.sh, which writes the inputs from the environment demo's variables and runs the same script as a
+# workstation: up.sh, test.sh or down.sh. Azure sign-in uses this job's OIDC token (scripts/demo/lib.sh, ci_login):
+# no cloud secret exists. The inputs hold the owner's e-mail, so they are a secret (the repository is public).
+# One-time setup: scripts/demo/bootstrap.sh (infrastructure/terraform/README.md).
+name: demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "up: build, deploy and test; test: check the running stand; down: delete everything"
+        type: choice
+        options: [up, test, down]
+        default: up
+      confirm:
+        description: "For down only: the stand's prefix"
+        type: string
+        default: ""
+
+permissions:
+  id-token: write
+  contents: read
+  packages: write
+
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    environment: demo
+    timeout-minutes: 90
+    env:
+      DEMO_COMMAND: ${{ inputs.command }}
+      DEMO_CONFIRM: ${{ inputs.confirm }}
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      DEMO_TFVARS_JSON: ${{ secrets.DEMO_TFVARS_JSON }}
+      DEMO_BACKEND_HCL: ${{ vars.DEMO_BACKEND_HCL }}
+      MONGODB_ATLAS_PUBLIC_API_KEY: ${{ secrets.MONGODB_ATLAS_PUBLIC_API_KEY }}
+      MONGODB_ATLAS_PRIVATE_API_KEY: ${{ secrets.MONGODB_ATLAS_PRIVATE_API_KEY }}
+      MONGODB_ATLAS_CLIENT_ID: ${{ secrets.MONGODB_ATLAS_CLIENT_ID }}
+      MONGODB_ATLAS_CLIENT_SECRET: ${{ secrets.MONGODB_ATLAS_CLIENT_SECRET }}
+      TF_VAR_anthropic_api_key: ${{ secrets.TF_VAR_ANTHROPIC_API_KEY }}
+      TF_VAR_smtp_password: ${{ secrets.TF_VAR_SMTP_PASSWORD }}
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TF_IN_AUTOMATION: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+      - run: bash scripts/demo/ci.sh

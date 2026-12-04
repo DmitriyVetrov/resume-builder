@@ -1,6 +1,6 @@
 // P12 through the Vite build in three browsers. Byte comparisons use the Node writer from the rendering bundle (AC-P12-14).
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Download, type Page } from '@playwright/test';
+import { expect, test, type Download, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { EditorApi, RESUME_ID } from './editor-fixture';
@@ -144,7 +144,7 @@ test('E07 failures: an alert and an event, no file, the editor still saves, and 
   let downloads = 0;
   page.on('download', () => { downloads++; });
   await open(page, api);
-  await page.route('**/photo/rendition**', route => route.fulfill({ status: 500 }));
+  await page.route('**/photo/rendition**', route => route.fulfill({ status: 500, contentType: 'application/problem+json', body: '{"type":"about:blank","title":"Error","status":500,"code":"internal_error","traceId":"synthetic-trace"}' }));
   await button(page, 'Export PDF').click();
   await expect(page.getByRole('alert')).toContainText(/photo could not be loaded/i);
   expect(downloads).toBe(0);
@@ -218,6 +218,8 @@ test('E09 no wizard, DOCX, e-mail or share, and a click only asks for the snapsh
 });
 
 test('E10 accessible in every state: axe, keyboard, and no overflow at 390 px (NFR-06, FR-EDT-07)', async ({ page }) => {
+  // Several full axe passes, and the contract guard reads every answer: 23.3 s in WebKit under the full run, timed out at 30 s in P14 red (DD-P14-22).
+  test.setTimeout(60_000);
   const document = fixture('one-page');
   const axe = async () => expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

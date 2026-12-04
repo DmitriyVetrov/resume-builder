@@ -1,0 +1,16 @@
+{
+  "referenceHourOfDay": 2,
+  "referenceMinuteOfHour": 0,
+  "restoreWindowDays": 7,
+  "updateSnapshots": true,
+  "policies": [
+    {
+      "policyItems": [
+        { "frequencyType": "daily", "frequencyInterval": 1, "retentionUnit": "days", "retentionValue": 30 }
+      ]
+    }
+  ],
+  "copySettings": [
+    { "cloudProvider": "AZURE", "regionName": "GERMANY_NORTH", "frequencies": ["DAILY"], "shouldCopyOplogs": true }
+  ]
+}

@@ -1,5 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
+
+// P14 (AC-P14-03): contract answers for the calls these P06 specs never mocked; a test's own route still wins.
+// Connected apps (MCP-01) and the library after login are empty; a verification link succeeds.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/v1/account/connected-apps', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' }, body: '{"items":[]}' }));
+  await page.route(url => url.pathname === '/api/v1/resumes', route => route.request().method() === 'GET'
+    ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' }, body: '{"items":[],"nextCursor":null}' })
+    : route.fallback());
+  await page.route('**/api/v1/auth/verify-email', route => route.fulfill({ status: 204 }));
+});
 
 for (const [path, heading] of [
   ['/auth/sign-up', /sign up|create account/i],
@@ -19,8 +29,8 @@ for (const [path, heading] of [
 }
 
 test('verification fragment is cleared before user interaction', async ({ page }) => {
-  await page.goto('/auth/verify-email#token=synthetic-marker');
-  await expect(page).not.toHaveURL(/synthetic-marker/);
+  await page.goto('/auth/verify-email#token=synthetic-verification-token-00000000000000');
+  await expect(page).not.toHaveURL(/synthetic-verification-token/);
 });
 
 for (const width of [1280, 1024, 390]) {
@@ -47,7 +57,7 @@ test('P06 account form has reduced motion and no external assets', async ({ page
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.hostname !== '127.0.0.1') { external.push(url.hostname); return route.abort(); }
-    return route.continue();
+    return route.fallback();
   });
   await page.goto('/login');
   const button = page.getByRole('button', { name: /log in/i });
@@ -76,8 +86,8 @@ for (const [alias, canonical] of [
 for (const path of ['/verify-email', '/auth/verify-email', '/reset-password/confirm', '/auth/password-reset/confirm']) {
   for (const key of ['t', 'token']) {
     test(`${path} clears ${key} link fragment`, async ({ page }) => {
-      await page.goto(`${path}#${key}=synthetic-marker`);
-      await expect(page).not.toHaveURL(/synthetic-marker/);
+      await page.goto(`${path}#${key}=synthetic-verification-token-00000000000000`);
+      await expect(page).not.toHaveURL(/synthetic-verification-token/);
     });
   }
 }
@@ -146,8 +156,8 @@ for (const width of [1280, 390]) {
       if (state.startsWith('login')) await page.goto('/login');
       else if (state.startsWith('verification')) {
         await page.route('**/api/v1/auth/verify-email', route => route.fulfill({ status: state === 'verification-success' ? 204 : 400, contentType: 'application/problem+json', body: state === 'verification-success' ? '' : '{"type":"about:blank","title":"Invalid token","status":400,"code":"token_invalid","traceId":"synthetic-trace"}' }));
-        await page.goto('/verify-email#t=synthetic-marker');
-        await expect(page).not.toHaveURL(/synthetic-marker/);
+        await page.goto('/verify-email#t=synthetic-verification-token-00000000000000');
+        await expect(page).not.toHaveURL(/synthetic-verification-token/);
         if (state === 'verification-success') await expect(page.getByRole('status')).toContainText(/verif/i);
         else await expect(page.getByRole('alert')).toContainText(/invalid|expired/i);
       } else await page.goto('/account');
@@ -215,7 +225,7 @@ test('P06 reset request can be submitted and recovered by keyboard', async ({ pa
 test('P06 verified data download has an accessible action and gives one archive', async ({ page }) => {
   await page.route('**/api/v1/session', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"authenticated":true,"user":{"id":"00000000-0000-4000-8000-000000000001","email":"person-a@example.invalid","emailVerified":true,"createdAt":"2026-11-03T12:00:00Z"}}' }));
   await page.route('**/api/v1/auth/reauthenticate', route => route.fulfill({ status: 204 }));
-  await page.route('**/api/v1/account/data-export', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' }, body: '{"account":{"id":"00000000-0000-4000-8000-000000000001","email":"person-a@example.invalid","createdAt":"2026-11-03T12:00:00Z","emailVerifiedAt":"2026-11-03T12:05:00Z"},"resumes":[],"exportedAt":"2026-11-03T12:00:00Z"}' }));
+  await page.route('**/api/v1/account/data-export', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' }, body: '{"account":{"id":"00000000-0000-4000-8000-000000000001","email":"person-a@example.invalid","createdAt":"2026-11-03T12:00:00Z","emailVerifiedAt":"2026-11-03T12:05:00Z"},"resumes":[],"connectedApps":[],"exportedAt":"2026-11-03T12:00:00Z"}' }));
   await page.goto('/account');
   const action = page.getByRole('button', { name: /download your data/i });
   await expect(action).toBeVisible();

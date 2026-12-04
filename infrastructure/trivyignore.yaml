@@ -1,0 +1,28 @@
+# P15 DD-P15-32: waivers for the release-image scan (scripts/release/scan-images.sh). Each needs a statement, an owner
+# in the statement and an expiry; an expired waiver fails the scan again. Owner: operations.
+# Base image mcr.microsoft.com/dotnet/aspnet:10.0.15-noble-chiseled-extra (2026-11-10) ships libc6 2.39-0ubuntu8.9;
+# Ubuntu's fix is 2.39-0ubuntu8.12, not yet in any published chiseled image. None is reachable in the API: the process
+# runs non-root with no shell, never takes an fopen mode string, the LANGUAGE variable or resolver search domains from
+# input, and no local user exists. Re-check when Microsoft publishes the next 10.0.x chiseled image.
+vulnerabilities:
+  - id: CVE-2026-18374
+    statement: "glibc fopen mode string; not reachable (above). Owner: operations."
+    expired_at: 2026-12-31
+  - id: CVE-2026-84243
+    statement: "glibc LANGUAGE traversal; the variable is set by the image, not by input. Owner: operations."
+    expired_at: 2026-12-31
+  - id: CVE-2026-8674
+    statement: "glibc resolver long search domain; resolver configuration is the platform's. Owner: operations."
+    expired_at: 2026-12-31
+  - id: CVE-2026-86805
+    statement: "glibc TOCTOU needs a local attacker; none in a shell-less non-root container. Owner: operations."
+    expired_at: 2026-12-31
+  - id: CVE-2026-95818
+    statement: "glibc local DoS and disclosure; no local user. Owner: operations."
+    expired_at: 2026-12-31
+  - id: CVE-2026-97399
+    statement: "glibc strncasecmp out-of-bounds read, DoS; not reachable with attacker-chosen lengths in the API. Owner: operations."
+    expired_at: 2026-12-31
+  - id: CVE-2025-5222
+    statement: "ICU SRBRoot::addTag, a resource-bundle build-time path; no fix published for noble. Owner: operations."
+    expired_at: 2026-12-31

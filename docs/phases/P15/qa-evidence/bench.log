@@ -1,0 +1,118 @@
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+npm warn deprecated eslint@9.39.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 566 packages in 7s
+
+> resumiser-frontend@0.0.0 generate:api
+> node scripts/generate-api.mjs
+
+✨ openapi-typescript 7.13.0
+🚀 /home/dmytro/git/work/resumiser/contracts/openapi/openapi.yaml → /home/dmytro/git/work/resumiser/frontend/src/shared/api/generated/schema.d.ts [175.8ms]
+
+added 6 packages in 588ms
+engine bundle: 968991 bytes
+
+Running 6 tests using 1 worker
+
+G3 chromium: p95 50.0 ms over 50 runs
+  ✓  1 [chromium] › bench.spec.ts:21:1 › G3 one keystroke re-layout plus paint, four pages (2.4s)
+G4 chromium: PDF p95 81.5 ms, TXT p95 0.40 ms, 73854 bytes
+  ✓  2 [chromium] › bench.spec.ts:52:1 › G4 PDF and TXT, four pages with a photo (1.8s)
+G3 firefox: p95 68.0 ms over 50 runs
+  ✓  3 [firefox] › bench.spec.ts:21:1 › G3 one keystroke re-layout plus paint, four pages (4.6s)
+G4 firefox: PDF p95 129.0 ms, TXT p95 1.00 ms, 73854 bytes
+  ✓  4 [firefox] › bench.spec.ts:52:1 › G4 PDF and TXT, four pages with a photo (2.9s)
+G3 webkit: p95 128.0 ms over 50 runs
+  ✓  5 [webkit] › bench.spec.ts:21:1 › G3 one keystroke re-layout plus paint, four pages (5.9s)
+G4 webkit: PDF p95 90.0 ms, TXT p95 1.00 ms, 73854 bytes
+  ✓  6 [webkit] › bench.spec.ts:52:1 › G4 PDF and TXT, four pages with a photo (2.1s)
+
+  6 passed (25.5s)
+npm notice
+npm notice New major version of npm available! 10.9.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> resumiser-frontend@0.0.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 2389 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                       0.35 kB │ gzip:   0.26 kB
+dist/assets/jetbrains-mono-vietnamese-wght-normal-Bt-aOZkq.woff2      7.50 kB
+dist/assets/jetbrains-mono-greek-wght-normal-Bw9x6K1M.woff2           9.00 kB
+dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2              10.25 kB
+dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2               11.23 kB
+dist/assets/jetbrains-mono-cyrillic-wght-normal-D73BlboJ.woff2       12.11 kB
+dist/assets/jetbrains-mono-latin-ext-wght-normal-DBQx-q_a.woff2      15.20 kB
+dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2                18.75 kB
+dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2                   19.00 kB
+dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2            25.96 kB
+dist/assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2          40.40 kB
+dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2                   48.26 kB
+dist/assets/regular-CNgD1Mpd.ttf                                     74.02 kB
+dist/assets/bold-CFpOx3ma.ttf                                        75.67 kB
+dist/assets/italic-DwsZwJv5.ttf                                      77.96 kB
+dist/assets/bold-italic-Ve0pgPuz.ttf                                 78.86 kB
+dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2               85.07 kB
+dist/assets/regular-C4aVQjho.ttf                                     87.59 kB
+dist/assets/bold-D2ok9hti.ttf                                        88.14 kB
+dist/assets/italic-C7QJBuI3.ttf                                      91.59 kB
+dist/assets/bold-italic-C9Sh1KFQ.ttf                                 92.26 kB
+dist/assets/bold-ClBkcI7M.ttf                                       129.23 kB
+dist/assets/regular-i1pOJvkC.ttf                                    129.29 kB
+dist/assets/italic-eQe-I1El.ttf                                     144.37 kB
+dist/assets/bold-italic-Cmx7kDjI.ttf                                144.39 kB
+dist/assets/pdf.worker.min-B5Yc7dP4.mjs                           1,327.59 kB
+dist/assets/index-Bc7S1naG.css                                       75.46 kB │ gzip:  17.33 kB
+dist/assets/txt-DNv2vBpz.js                                           1.46 kB │ gzip:   0.78 kB
+dist/assets/index-BEX1H7lP.js                                        20.66 kB │ gzip:   8.18 kB
+dist/assets/pdf-CKTx1a_K.js                                         164.96 kB │ gzip:  60.43 kB
+dist/assets/missing-DC5un-Yt.js                                     374.50 kB │ gzip: 156.59 kB
+dist/assets/pdf-DfwfQPLy.js                                         508.44 kB │ gzip: 155.76 kB
+dist/assets/index-CeUw7JpS.js                                       797.52 kB │ gzip: 259.44 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.41s
+
+added 13 packages in 666ms
+
+Running 12 tests using 1 worker
+
+NFR-01 keystroke chromium: p95 63.6 ms over 50 runs
+  ✓   1 [chromium] › bench-editor.spec.ts:46:1 › NFR-01 keystroke to painted page, four pages (3.3s)
+NFR-01 slider chromium: p95 134.6 ms over 50 runs
+  ✓   2 [chromium] › bench-editor.spec.ts:58:1 › NFR-01 slider step to painted page, four pages (6.4s)
+NFR-01 keystroke chromium at 4x: p95 183.1 ms over 50 runs (recorded, not gating)
+  ✓   3 [chromium] › bench-editor.spec.ts:88:1 › NFR-01 margin check at 4x CPU throttle, Chromium only (8.6s)
+NFR-03 chromium: PDF p95 252 ms (max 259), TXT p95 105 ms, 398053 bytes
+  ✓   4 [chromium] › bench-editor.spec.ts:101:1 › NFR-03 PDF and TXT through the real route, four pages with a photo (6.3s)
+NFR-01 keystroke firefox: p95 84.0 ms over 50 runs
+  ✓   5 [firefox] › bench-editor.spec.ts:46:1 › NFR-01 keystroke to painted page, four pages (5.4s)
+NFR-01 slider firefox: p95 216.0 ms over 50 runs
+  ✓   6 [firefox] › bench-editor.spec.ts:58:1 › NFR-01 slider step to painted page, four pages (10.3s)
+  -   7 [firefox] › bench-editor.spec.ts:88:1 › NFR-01 margin check at 4x CPU throttle, Chromium only
+NFR-03 firefox: PDF p95 345 ms (max 361), TXT p95 144 ms, 398053 bytes
+  ✓   8 [firefox] › bench-editor.spec.ts:101:1 › NFR-03 PDF and TXT through the real route, four pages with a photo (9.8s)
+NFR-01 keystroke webkit: p95 93.0 ms over 50 runs
+  ✓   9 [webkit] › bench-editor.spec.ts:46:1 › NFR-01 keystroke to painted page, four pages (7.1s)
+NFR-01 slider webkit: p95 242.0 ms over 50 runs
+  ✓  10 [webkit] › bench-editor.spec.ts:58:1 › NFR-01 slider step to painted page, four pages (11.7s)
+  -  11 [webkit] › bench-editor.spec.ts:88:1 › NFR-01 margin check at 4x CPU throttle, Chromium only
+NFR-03 webkit: PDF p95 408 ms (max 476), TXT p95 212 ms, 398053 bytes
+  ✓  12 [webkit] › bench-editor.spec.ts:101:1 › NFR-03 PDF and TXT through the real route, four pages with a photo (13.3s)
+
+  2 skipped
+  10 passed (1.5m)
+npm notice
+npm notice New major version of npm available! 10.9.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

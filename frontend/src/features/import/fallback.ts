@@ -19,9 +19,9 @@ const kindOf = (value: string): ImportDraft['contacts'][number]['kind'] => {
 const length = (value: string) => Array.from(value).length;
 const isUpper = (value: string) => /\p{L}.*\p{L}/su.test(value) && value === value.toLocaleUpperCase() && value !== value.toLocaleLowerCase();
 
-/** A section title: short, not a list item or a sentence, and either upper case or clearly larger than the body. */
+/** A section title: short, not a list item, a table cell or a sentence, and either upper case or clearly larger than the body. */
 function isHeading(block: TextBlock, bodySize: number): boolean {
-  if (block.listItem || length(block.plain) > TITLE_LIMIT || /[.,;]$/.test(block.plain) || block.plain.includes(' | ')) return false;
+  if (block.listItem || block.cell || length(block.plain) > TITLE_LIMIT || /[.,;]$/.test(block.plain) || block.plain.includes(' | ')) return false;
   return isUpper(block.plain) || block.size >= bodySize + 1.5;
 }
 /** A header line that reads as a contact rather than prose. */
@@ -97,8 +97,48 @@ function organizationOf(block: TextBlock | undefined): Pick<ImportDraftEntry, 'o
   return parts.length === 2 ? { organization: parts[0]!, location: parts[1]! } : { organization: block.plain, location: null };
 }
 
+/**
+ * IMP-02 (ADR-055 Amendment 2): one row of a two-cell table. Left cell: the organisation (its leading bold lines, or
+ * its first line), then the location, then the dates when its last line reads as dates. Right cell: the title, then
+ * the description.
+ */
+function tableEntryOf(left: readonly TextBlock[], right: readonly TextBlock[]): ImportDraftEntry | null {
+  const [title, ...description] = right;
+  if (!title || !left.length) return null;
+  const dates = left.length > 1 && datesText(left.at(-1)!.plain) ? left.at(-1)!.plain : null;
+  const rest = dates === null ? left : left.slice(0, -1);
+  const bold = rest.findIndex(block => !block.bold);
+  const split = bold === 0 ? 1 : bold < 0 ? rest.length : bold;
+  const join = (blocks: readonly TextBlock[]) => blocks.map(block => block.plain).join(' ') || null;
+  const read = dates === null ? null : datesOf(dates);
+  return {
+    title: title.plain, organization: join(rest.slice(0, split)), location: join(rest.slice(split)),
+    start: read?.start ?? null, end: read?.end ?? null, present: read?.present ?? false, dateText: read || dates === null ? null : dates,
+    blocks: description.map(block => ({ kind: block.listItem ? 'bullet' : 'paragraph', text: block.text })),
+  };
+}
+
+/** A section laid out as a two-cell table, one entry per row; null when it is not one (a grid has more cells). */
+function tableEntriesOf(sources: readonly TextBlock[]): ImportDraftEntry[] | null {
+  if (sources[0]?.cell?.index !== 0 || sources.some(block => (block.cell?.index ?? 0) > 1)) return null;
+  const rows: { left: TextBlock[]; right: TextBlock[] }[] = [];
+  let current: number | null = null;
+  for (const block of sources) {
+    if (block.cell && block.cell.row !== current) {
+      current = block.cell.row;
+      rows.push({ left: [], right: [] });
+    }
+    // A block outside the table's cells (a row continued at the top of the next page) continues its row's right cell.
+    rows.at(-1)![block.cell?.index === 0 ? 'left' : 'right'].push(block);
+  }
+  const entries = rows.map(row => tableEntryOf(row.left, row.right));
+  return entries.every(entry => entry !== null) ? entries : null;
+}
+
 /** The section's blocks as entries, or null when its first block does not start one (its text is then kept as is). */
 function entriesOf(sources: readonly TextBlock[]): ImportDraftEntry[] | null {
+  const table = tableEntriesOf(sources);
+  if (table) return table;
   if (!sources.length || !headOf(sources[0]!, sources[1])) return null;
   const entries: ImportDraftEntry[] = [];
   for (let index = 0; index < sources.length; index++) {

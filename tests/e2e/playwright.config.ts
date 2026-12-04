@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['smoke.spec.ts', 'shell.spec.ts', 'account.spec.ts', 'library.spec.ts', 'editor.spec.ts', 'rich-text.spec.ts', 'design.spec.ts', 'preview.spec.ts', 'export.spec.ts', 'theme.spec.ts', 'data-lifecycle.spec.ts', 'template-t4.spec.ts', 'import.spec.ts'],
+  testMatch: ['smoke.spec.ts', 'shell.spec.ts', 'account.spec.ts', 'library.spec.ts', 'editor.spec.ts', 'rich-text.spec.ts', 'design.spec.ts', 'preview.spec.ts', 'export.spec.ts', 'theme.spec.ts', 'data-lifecycle.spec.ts', 'template-t4.spec.ts', 'import.spec.ts', 'mcp-consent.spec.ts', 'contract-guard.spec.ts', 'responsive.spec.ts', 'a11y-audit.spec.ts', 'visual.spec.ts'],
   retries: 0,
   forbidOnly: !!process.env.CI,
   reporter: 'list',

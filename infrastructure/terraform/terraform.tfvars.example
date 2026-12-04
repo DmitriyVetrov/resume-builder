@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. Secrets never go in a file: export them (README, Inputs).
+subscription_id = "00000000-0000-0000-0000-000000000000"
+prefix          = "<3-11 lowercase letters>"
+github_owner    = "<your GitHub user name in lowercase>"
+alert_email     = "you@example.com"
+atlas_org_id    = "<24-character Atlas organisation ID>"
+
+# Optional; the defaults are shown.
+# location      = "germanywestcentral"
+# atlas_region  = "EUROPE_WEST"   # or "EUROPE_NORTH"
+# budget_amount = 10              # in the subscription's billing currency
+# email_mode    = "acs"           # or "smtp", with the four values below and TF_VAR_smtp_password
+# smtp_host     = "<smtp host>"
+# smtp_port     = 587
+# smtp_username = "<smtp user>"
+# smtp_sender   = "<from address>"

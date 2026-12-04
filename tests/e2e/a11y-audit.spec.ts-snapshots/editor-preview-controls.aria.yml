@@ -1,0 +1,9 @@
+- group "Preview scroll area":
+  - group "Page 1 of 1":
+    - text: SYNTHETIC PERSON ENGINEER SUMMARY Summary text EXPERIENCE FIRST JOB Org SECOND JOB Org SKILLS Go SQL LANGUAGES English
+    - button "Edit Header"
+    - button "Edit Summary"
+    - button "Edit Experience"
+    - button "Edit Skills"
+    - button "Edit Languages"
+    - paragraph: 1 / 1

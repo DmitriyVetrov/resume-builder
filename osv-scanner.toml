@@ -1,29 +1,7 @@
+# The DD-P03-22 waivers expired on 2026-11-17. lodash, uuid and fast-xml-parser are fixed by `overrides` in
+# tests/contract/package.json (2026-11-22). Only the advisory below has no compatible fix.
+
 [[IgnoredVulns]]
 id = "GHSA-qxc2-j82w-r537"
-ignoreUntil = 2026-11-17
-reason = "P02 contract-test dev dependency only; not shipped; remediation owner: Test Engineer (DD-P03-22)"
-
-[[IgnoredVulns]]
-id = "GHSA-f23m-r3pf-42rh"
-ignoreUntil = 2026-11-17
-reason = "P02 contract-test dev dependency only; not shipped; remediation owner: Test Engineer (DD-P03-22)"
-
-[[IgnoredVulns]]
-id = "GHSA-r5fr-rjxr-66jc"
-ignoreUntil = 2026-11-17
-reason = "P02 contract-test dev dependency only; not shipped; remediation owner: Test Engineer (DD-P03-22)"
-
-[[IgnoredVulns]]
-id = "GHSA-xxjr-mmjv-4gpg"
-ignoreUntil = 2026-11-17
-reason = "P02 contract-test dev dependency only; not shipped; remediation owner: Test Engineer (DD-P03-22)"
-
-[[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-11-17
-reason = "P02 contract-test dev dependency only; not shipped; remediation owner: Test Engineer (DD-P03-22)"
-
-[[IgnoredVulns]]
-id = "GHSA-w5hq-g745-h8pq"
-ignoreUntil = 2026-11-17
-reason = "P02 contract-test dev dependency only; not shipped; remediation owner: Test Engineer (DD-P03-22)"
+ignoreUntil = 2027-02-28
+reason = "@faker-js/faker 5.5.3, pinned by postman-collection (latest 5.3.1) under @stoplight/prism-cli, dev-only contract mock, not shipped. The fix (10.5.0) removes the faker API postman-collection calls, which breaks prism; prism reads only our own contract, never a Postman collection, so helpers.fake never sees untrusted input. Owner: Test Engineer; re-check at expiry for a postman-collection or prism release on a fixed faker."

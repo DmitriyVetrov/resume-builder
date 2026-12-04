@@ -292,6 +292,17 @@ public sealed class MongoResumeStore : IResumeStore, ISnapshotStore, IIdempotenc
     return [.. rows.Select(DecodeSnapshot)];
   }
 
+  public async Task<bool> HasRecentAsync(Guid ownerId, Guid resumeId, string reason, DateTimeOffset since, CancellationToken cancellationToken)
+  {
+    await EnsureIndexesAsync(cancellationToken);
+    var filter = OfOwner(ownerId) & F.Eq("resumeId", resumeId.ToString()) & F.Eq("reason", reason) & F.Gte("createdAt", since.UtcDateTime);
+    return await snapshotRows.Find(filter).Limit(1).AnyAsync(cancellationToken);
+  }
+
+  public Task RelabelAsync(Guid ownerId, Guid resumeId, Guid snapshotId, string reason, CancellationToken cancellationToken) =>
+    snapshotRows.UpdateOneAsync(F.Eq("_id", snapshotId.ToString()) & OfOwner(ownerId) & F.Eq("resumeId", resumeId.ToString()),
+      Builders<BsonDocument>.Update.Set("reason", reason), cancellationToken: cancellationToken);
+
   public async Task<long> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
     (await snapshotRows.DeleteManyAsync(F.Lte("expiresAt", now.UtcDateTime), cancellationToken)).DeletedCount;
 

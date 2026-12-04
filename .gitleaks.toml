@@ -1,2 +1,19 @@
 [extend]
 useDefault = true
+
+# P14 DD-P14-02: the synthetic sign-up password of a P06 test fixture (file and value, both). gitleaks 8.28.0 did not
+# apply this entry with `targetRules = ["generic-api-key"]` as well, so the rule is not named.
+[[allowlists]]
+description = "P06 test fixture password"
+condition = "AND"
+paths = ['''backend/tests/ResumeBuilder\.Api\.Tests/P06FixtureTests\.cs$''']
+regexes = ['''synthetic-secret-123''']
+
+# P15 DD-P15-32: rehearsal logs name local Docker image IDs ("api sha256:<64 hex>"), which the generic-api-key rule
+# takes for a key. Only that path and only an image-ID value.
+[[allowlists]]
+description = "P15 rehearsal logs: local image IDs"
+condition = "AND"
+paths = ['''docs/phases/P15/qa-evidence/[a-z-]+\.log$''']
+regexTarget = "line"
+regexes = ['''sha256:[0-9a-f]{64}''']

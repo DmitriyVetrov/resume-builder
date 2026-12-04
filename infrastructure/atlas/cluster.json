@@ -1,0 +1,20 @@
+{
+  "name": "resumiser",
+  "clusterType": "REPLICASET",
+  "mongoDBMajorVersion": "8.0",
+  "backupEnabled": true,
+  "pitEnabled": true,
+  "terminationProtectionEnabled": true,
+  "replicationSpecs": [
+    {
+      "regionConfigs": [
+        {
+          "providerName": "AZURE",
+          "regionName": "GERMANY_WEST_CENTRAL",
+          "priority": 7,
+          "electableSpecs": { "instanceSize": "M10", "nodeCount": 3 }
+        }
+      ]
+    }
+  ]
+}

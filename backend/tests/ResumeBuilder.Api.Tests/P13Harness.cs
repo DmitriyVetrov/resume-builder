@@ -60,14 +60,14 @@ public sealed class P13FaultContainers : IAsyncLifetime
 /// provider) and extra settings. Accounts are seeded through the use cases, as in P07.
 /// </summary>
 public sealed class P13Host(string mongo, string blob, string environment = "Testing", bool productionLogging = false,
-  IReadOnlyDictionary<string, string?>? settings = null, Action<IServiceCollection>? services = null) : WebApplicationFactory<Program>
+  IReadOnlyDictionary<string, string?>? settings = null, Action<IServiceCollection>? services = null, bool persistedRing = true) : WebApplicationFactory<Program>
 {
   public P07Clock Time { get; } = new();
   internal LoggingTests.CaptureProvider Logs { get; } = new();
 
   public P13Host(P07Containers containers, string environment = "Testing", bool productionLogging = false,
-    IReadOnlyDictionary<string, string?>? settings = null, Action<IServiceCollection>? services = null)
-    : this(containers.MongoConnection, containers.BlobConnection, environment, productionLogging, settings, services) { }
+    IReadOnlyDictionary<string, string?>? settings = null, Action<IServiceCollection>? services = null, bool persistedRing = true)
+    : this(containers.MongoConnection, containers.BlobConnection, environment, productionLogging, settings, services, persistedRing) { }
 
   protected override void ConfigureWebHost(IWebHostBuilder builder)
   {
@@ -81,6 +81,10 @@ public sealed class P13Host(string mongo, string blob, string environment = "Tes
     builder.UseSetting("Resumes:LifecycleWorker:Enabled", "false");
     builder.UseSetting("Resumes:TrashExpiryWorker:Enabled", "false");
     foreach (var (key, value) in settings ?? new Dictionary<string, string?>()) builder.UseSetting(key, value);
+    // P15 (DD-P15-06, DD-P15-23): Production refuses to start without a persisted key ring; a Production host gets a
+    // throwaway key directory unless the test sets a ring itself or asks for none.
+    if (environment == "Production" && persistedRing && settings?.Keys.Any(key => key.StartsWith("Accounts:DataProtection:", StringComparison.Ordinal)) != true)
+      builder.UseSetting("Accounts:DataProtection:KeyDirectory", Directory.CreateTempSubdirectory("p13-production-keys-").FullName);
     builder.ConfigureLogging(logging =>
     {
       if (!productionLogging)

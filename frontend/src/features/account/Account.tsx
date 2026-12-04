@@ -59,8 +59,10 @@ function safeReturnPath(value: string | null) {
   // DD-P07-17: the library is the default landing, and an unsafe return path falls back to it.
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/resumes';
   const destination = new URL(value, window.location.origin);
-  return destination.origin === window.location.origin && /^\/(account|resumes(?:\/trash|\/[^/]+\/edit)?)$/.test(destination.pathname)
-    ? destination.pathname : '/resumes';
+  if (destination.origin !== window.location.origin) return '/resumes';
+  // MCP-01 (DD-MCP-19): the consent page comes back with the whole authorization request in its query.
+  if (destination.pathname === '/oauth/consent') return destination.pathname + destination.search;
+  return /^\/(account|resumes(?:\/trash|\/[^/]+\/edit)?)$/.test(destination.pathname) ? destination.pathname : '/resumes';
 }
 
 export function Login() {

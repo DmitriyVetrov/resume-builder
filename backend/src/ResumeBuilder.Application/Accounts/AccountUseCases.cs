@@ -19,14 +19,15 @@ public sealed class AccountUseCases : IAccountUseCases
   private readonly IEmailOutboxStore outbox;
   private readonly IClock clock;
   private readonly IAccountPasswordHasher passwordHasher;
+  private readonly ResumeBuilder.Application.OAuth.IOAuthGrants? grants;
   private readonly AccountRecord dummyAccount;
   private readonly string dummyHash;
 
   public AccountUseCases(IAccountStore accounts, IAccountTokenStore tokens, ISessionStore sessions,
-      IEmailOutboxStore outbox, IClock clock, IAccountPasswordHasher passwordHasher)
+      IEmailOutboxStore outbox, IClock clock, IAccountPasswordHasher passwordHasher, ResumeBuilder.Application.OAuth.IOAuthGrants? grants = null)
   {
     this.accounts = accounts; this.tokens = tokens; this.sessions = sessions;
-    this.outbox = outbox; this.clock = clock; this.passwordHasher = passwordHasher;
+    this.outbox = outbox; this.clock = clock; this.passwordHasher = passwordHasher; this.grants = grants;
     dummyAccount = new AccountRecord(Guid.Empty, "", "", "", DateTimeOffset.UnixEpoch, null, null);
     dummyHash = passwordHasher.HashPassword(dummyAccount, "not-an-account-password-123");
   }
@@ -131,15 +132,19 @@ public sealed class AccountUseCases : IAccountUseCases
     var account = await accounts.FindByNormalizedEmailAsync(Normalize(email), cancellationToken);
     if (account is { DeletionRequestedAt: null }) await QueueTokenAsync(account, AccountTokenPurpose.PasswordReset, cancellationToken);
   }
-  public async Task<bool> ConfirmPasswordResetAsync(string token, string newPassword, CancellationToken cancellationToken)
+  public async Task<bool> ConfirmPasswordResetAsync(string token, string newPassword, CancellationToken cancellationToken) =>
+    await ResetPasswordAsync(token, newPassword, cancellationToken) is not null;
+  public async Task<Guid?> ResetPasswordAsync(string token, string newPassword, CancellationToken cancellationToken)
   {
-    if (PasswordPolicy.Validate(newPassword) is not null) return false;
+    if (PasswordPolicy.Validate(newPassword) is not null) return null;
     var id = await tokens.TryConsumeAsync(HashToken(token), AccountTokenPurpose.PasswordReset, clock.UtcNow, cancellationToken);
-    if (id is not Guid accountId || await accounts.FindByIdAsync(accountId, cancellationToken) is not { } account) return false;
-    if (!await accounts.TrySetPasswordHashAsync(accountId, passwordHasher.HashPassword(account, newPassword), cancellationToken)) return false;
+    if (id is not Guid accountId || await accounts.FindByIdAsync(accountId, cancellationToken) is not { } account) return null;
+    if (!await accounts.TrySetPasswordHashAsync(accountId, passwordHasher.HashPassword(account, newPassword), cancellationToken)) return null;
     await accounts.TryVerifyEmailAsync(accountId, clock.UtcNow, cancellationToken);
     await sessions.RevokeAllForAccountAsync(accountId, cancellationToken);
-    return true;
+    // MCP-01 (DD-MCP-23): a password reset ends every connected app too.
+    if (grants is not null) await grants.RevokeAllAsync(accountId, cancellationToken);
+    return accountId;
   }
   public async Task<bool> ReauthenticateAsync(Guid sessionId, string password, CancellationToken cancellationToken)
   {
@@ -162,6 +167,7 @@ public sealed class AccountUseCases : IAccountUseCases
     // Review m-5: a reset link issued before this change must not survive it.
     await tokens.DeleteForAccountAndPurposeAsync(pair.Item2.Id, AccountTokenPurpose.PasswordReset, cancellationToken);
     await sessions.RevokeAllForAccountAsync(pair.Item2.Id, cancellationToken);
+    if (grants is not null) await grants.RevokeAllAsync(pair.Item2.Id, cancellationToken);
     return true;
   }
   public async Task<bool> RequestDeletionAsync(Guid sessionId, CancellationToken cancellationToken)
@@ -169,6 +175,7 @@ public sealed class AccountUseCases : IAccountUseCases
     if (await FreshAsync(sessionId, cancellationToken) is not { } pair) return false;
     if (!await accounts.TryMarkDeletionRequestedAsync(pair.Item2.Id, clock.UtcNow, cancellationToken)) return false;
     await sessions.RevokeAllForAccountAsync(pair.Item2.Id, cancellationToken);
+    if (grants is not null) await grants.RevokeAllAsync(pair.Item2.Id, cancellationToken);
     return true;
   }
   public Task<AccountRecord?> GetAccountForExportAsync(Guid accountId, CancellationToken cancellationToken) => accounts.FindByIdAsync(accountId, cancellationToken);

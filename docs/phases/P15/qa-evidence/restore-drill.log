@@ -1,0 +1,87 @@
+ Network resumiser-rehearsal_rehearsal Creating 
+ Network resumiser-rehearsal_rehearsal Created 
+ Container resumiser-rehearsal-mailpit-1 Creating 
+ Container resumiser-rehearsal-web-1 Creating 
+ Container resumiser-rehearsal-ingress-1 Creating 
+ Container resumiser-rehearsal-mongo-1 Creating 
+ Container resumiser-rehearsal-azurite-1 Creating 
+ Container resumiser-rehearsal-mailpit-1 Created 
+ Container resumiser-rehearsal-azurite-1 Created 
+ Container resumiser-rehearsal-web-1 Created 
+ Container resumiser-rehearsal-mongo-1 Created 
+ Container resumiser-rehearsal-ingress-1 Created 
+ Container resumiser-rehearsal-mongo-1 Starting 
+ Container resumiser-rehearsal-azurite-1 Starting 
+ Container resumiser-rehearsal-mailpit-1 Starting 
+ Container resumiser-rehearsal-web-1 Starting 
+ Container resumiser-rehearsal-ingress-1 Starting 
+ Container resumiser-rehearsal-ingress-1 Started 
+ Container resumiser-rehearsal-mailpit-1 Started 
+ Container resumiser-rehearsal-web-1 Started 
+ Container resumiser-rehearsal-mongo-1 Started 
+ Container resumiser-rehearsal-azurite-1 Started 
+ Container resumiser-rehearsal-mailpit-1 Running 
+ Container resumiser-rehearsal-mongo-1 Running 
+ Container resumiser-rehearsal-azurite-1 Running 
+ Container resumiser-rehearsal-mailpit-1 Waiting 
+ Container resumiser-rehearsal-mongo-1 Waiting 
+ Container resumiser-rehearsal-azurite-1 Waiting 
+ Container resumiser-rehearsal-mailpit-1 Healthy 
+ Container resumiser-rehearsal-azurite-1 Healthy 
+ Container resumiser-rehearsal-mongo-1 Healthy 
+[16:45:08] deploying images 2cece3ea3b72 and 892643864bde (API, web; 2 API replica(s))
+ Container resumiser-rehearsal-web-1 Running 
+ Container resumiser-rehearsal-api-2-1 Creating 
+ Container resumiser-rehearsal-api-1-1 Creating 
+ Container resumiser-rehearsal-api-1-1 Created 
+ Container resumiser-rehearsal-api-2-1 Created 
+ Container resumiser-rehearsal-api-2-1 Starting 
+ Container resumiser-rehearsal-api-1-1 Starting 
+ Container resumiser-rehearsal-api-1-1 Started 
+ Container resumiser-rehearsal-api-2-1 Started 
+curl: (7) Failed to connect to 10.213.0.21 port 8080 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 10.213.0.22 port 8080 after 0 ms: Could not connect to server
+curl: (28) Operation timed out after 2001 milliseconds with 0 bytes received
+curl: (28) Operation timed out after 2002 milliseconds with 0 bytes received
+curl: (28) Operation timed out after 2002 milliseconds with 0 bytes received
+[16:45:18] seed: account A (to be erased), account B with R1 (to be purged from the trash) and R2 with a photo (to be removed)
+[16:45:20] T0 backup: mongodump of resumebuilder, copy of the photos container
+1/2: "u/98ccf8ab-e757-4931-8b63-3567a9acdacf/p/01a2094c-3c62-764d-a126-45366f4461a3/master"[]  100.0000%2/2: "u/98ccf8ab-e757-4931-8b63-3567a9acdacf/p/01a2094c-3c62-764d-a126-45366f4461a3/rendition"[]  100.0000%Finished[#############################################################]  100.0000%
+[16:45:22] deletions after T0
+[16:45:23] waiting for the account-purge job (first tick 15 min after start) to erase A and ledger it
+[17:00:12] A erased at +894 s
+[17:00:12] runbook §2 step 2: traffic and jobs off (API replicas stopped)
+ Container resumiser-rehearsal-api-2-1 Stopping 
+ Container resumiser-rehearsal-api-1-1 Stopping 
+ Container resumiser-rehearsal-api-2-1 Stopped 
+ Container resumiser-rehearsal-api-1-1 Stopped 
+[17:00:13] step 3: restore the database to T0 (dropped first: a point-in-time restore leaves no collection newer than T0)
+[17:00:14] step 4: restore the photos container to T0 (never deletion-ledger)
+1/2: "u/98ccf8ab-e757-4931-8b63-3567a9acdacf/p/01a2094c-3c62-764d-a126-45366f4461a3/rendition"[]  100.0000%2/2: "u/98ccf8ab-e757-4931-8b63-3567a9acdacf/p/01a2094c-3c62-764d-a126-45366f4461a3/master"[]  100.0000%Finished[#############################################################]  100.0000%
+[17:00:16] step 5: reconcile-restore from the release image
+restore_reconciled ledger_loaded=3 accounts_erased=1 resumes_purged=1 photos_deleted=1 photo_references_cleared=1 trash_purged=0 snapshots_deleted=0 orphan_photos=0 orphan_owners=0
+[17:00:18] step 6: traffic back
+ Container resumiser-rehearsal-azurite-1 Waiting 
+ Container resumiser-rehearsal-mailpit-1 Waiting 
+ Container resumiser-rehearsal-mongo-1 Waiting 
+ Container resumiser-rehearsal-mailpit-1 Waiting 
+ Container resumiser-rehearsal-mongo-1 Waiting 
+ Container resumiser-rehearsal-azurite-1 Waiting 
+ Container resumiser-rehearsal-mailpit-1 Healthy 
+ Container resumiser-rehearsal-azurite-1 Healthy 
+ Container resumiser-rehearsal-mailpit-1 Healthy 
+ Container resumiser-rehearsal-azurite-1 Healthy 
+ Container resumiser-rehearsal-mongo-1 Healthy 
+ Container resumiser-rehearsal-api-1-1 Starting 
+ Container resumiser-rehearsal-mongo-1 Healthy 
+ Container resumiser-rehearsal-api-2-1 Starting 
+ Container resumiser-rehearsal-api-1-1 Started 
+ Container resumiser-rehearsal-api-2-1 Started 
+curl: (7) Failed to connect to 10.213.0.21 port 8080 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 10.213.0.22 port 8080 after 0 ms: Could not connect to server
+curl: (28) Operation timed out after 2001 milliseconds with 0 bytes received
+curl: (28) Operation timed out after 2002 milliseconds with 0 bytes received
+[17:00:26] verify: A cannot log in, R1 is gone, R2 has no photo
+[17:00:28] a second reconciliation changes nothing
+restore_reconciled ledger_loaded=0 accounts_erased=0 resumes_purged=0 photos_deleted=0 photo_references_cleared=0 trash_purged=0 snapshots_deleted=0 orphan_photos=0 orphan_owners=0
+[17:00:30] RESTORE DRILL PASS

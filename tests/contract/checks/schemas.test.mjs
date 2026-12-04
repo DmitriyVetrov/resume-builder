@@ -11,7 +11,7 @@ const constraintRows=[['ResumeDocument','title',{minLength:0,maxLength:150}],['R
 ...['top','right','bottom','left'].map(p=>['Margins',p,{minimum:10,maximum:50,multipleOf:0.5}]),
 ...['title','organization','location'].map(p=>['EntryLabels',p,{minLength:1,maxLength:40}]),
 ['PartialDate','month',{minimum:1,maximum:12}],['BulletList','items',{minItems:1}],['Link','children',{minItems:1}],
-['CreateCopy','title',{minLength:0,maxLength:150}],['CreateSnapshotRequest','reason',{const:'before_export'}],['PhotoInfo','mime',{enum:['image/jpeg','image/png','image/webp']}],['SnapshotSummary','reason',{enum:['auto','before_export']}],
+['CreateCopy','title',{minLength:0,maxLength:150}],['CreateSnapshotRequest','reason',{const:'before_export'}],['PhotoInfo','mime',{enum:['image/jpeg','image/png','image/webp']}],['SnapshotSummary','reason',{enum:['auto','before_export','before_agent_edit']}],
 ['SignUpRequest','password',{minLength:10,maxLength:128}],['LoginRequest','password',{minLength:1,maxLength:128}],['ReauthenticateRequest','password',{minLength:1,maxLength:128}],
 ['NewPassword',null,{minLength:10,maxLength:128}],['Email',null,{maxLength:254,format:'email'}],['EmailToken',null,{pattern:'^[A-Za-z0-9_-]{43}$'}],
 ...['x','y'].map(p=>['PhotoCrop',p,{minimum:0,maximum:7999}]),...['width','height'].map(p=>['PhotoCrop',p,{minimum:1,maximum:8000}]),

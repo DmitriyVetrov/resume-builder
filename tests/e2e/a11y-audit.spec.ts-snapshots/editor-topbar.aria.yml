@@ -1,0 +1,9 @@
+- text: Resume title
+- textbox "Resume title": Synthetic resume
+- paragraph: Saved
+- button "Undo" [disabled]
+- button "Redo" [disabled]
+- button "Version history"
+- button "Export PDF"
+- button "Export TXT"
+- group: Text options

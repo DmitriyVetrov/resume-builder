@@ -66,6 +66,8 @@ public interface IAccountUseCases
   Task LogoutAsync(Guid sessionId, CancellationToken cancellationToken);
   Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken);
   Task<bool> ConfirmPasswordResetAsync(string token, string newPassword, CancellationToken cancellationToken);
+  /// <summary>P15 (T-RE-01): the account whose password was reset, or null when the token or the password is refused.</summary>
+  Task<Guid?> ResetPasswordAsync(string token, string newPassword, CancellationToken cancellationToken);
   Task<bool> ReauthenticateAsync(Guid sessionId, string password, CancellationToken cancellationToken);
   Task<bool> ChangePasswordAsync(Guid sessionId, string newPassword, CancellationToken cancellationToken);
   Task<bool> RequestDeletionAsync(Guid sessionId, CancellationToken cancellationToken);

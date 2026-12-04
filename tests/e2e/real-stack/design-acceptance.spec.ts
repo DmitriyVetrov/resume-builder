@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { choose } from '../select';
 
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -56,7 +56,8 @@ async function createResume(page: Page, change: (document: Record<string, any>) 
     if (section.type === 'text') section.content = { body: [{ kind: 'paragraph', inlines: [run('Migración de servicios y міграція застарілих систем.')] }] };
     if (section.type === 'list') section.content = { items: ['Go', 'SQL', 'Kubernetes', 'Azure'].map(text => ({ id: crypto.randomUUID(), text: [run(text)] })) };
     if (section.type === 'inline') section.content = { body: [{ kind: 'paragraph', inlines: [run('Español', true), run(' - nativo')] }] };
-    if (section.type === 'entries' && !section.content.labels) section.content.entries = [0, 1].map(index => ({ id: crypto.randomUUID(), title: index ? 'Розробниця' : 'Ingeniera', organization: 'Ñandú Sistemas', location: 'València', start: { kind: 'date', year: 2020 + index, month: 1 }, end: { kind: 'present' }, dateText: '', description: [{ kind: 'bulletList', items: [[run('Redujo la latencia')], [run('Скоротила інциденти')]] }], pageBreakBefore: false }));
+    // Experience by its title: since 1d405e3 the blank Experience carries default labels too (DD-P14-18).
+    if (section.type === 'entries' && section.title === 'Professional Experience') section.content.entries = [0, 1].map(index => ({ id: crypto.randomUUID(), title: index ? 'Розробниця' : 'Ingeniera', organization: 'Ñandú Sistemas', location: 'València', start: { kind: 'date', year: 2020 + index, month: 1 }, end: { kind: 'present' }, dateText: '', description: [{ kind: 'bulletList', items: [[run('Redujo la latencia')], [run('Скоротила інциденти')]] }], pageBreakBefore: false }));
   }
   change(document);
   const response = await page.request.put(`/api/v1/resumes/${id}/document`, { data: document, headers: { 'If-Match': `"${resume.version}"`, 'Idempotency-Key': crypto.randomUUID(), 'X-XSRF-TOKEN': await csrf(page) } });
@@ -66,7 +67,7 @@ async function createResume(page: Page, change: (document: Record<string, any>) 
   return id;
 }
 
-test('D01 every setting survives a reload and a new tab, as a real stored document (AC-P10-13)', async ({ page, context }) => {
+test('D01 every setting survives a reload and a new tab, as a real stored document (AC-P10-13)', async ({ page, context, browserName }) => {
   await signIn(page);
   const id = await createResume(page);
   await showDesign(page);
@@ -85,13 +86,18 @@ test('D01 every setting survives a reload and a new tab, as a real stored docume
   const expected = { fontPreset: 'L', sectionSpacing: 14, entrySpacing: 3, lineSpacing: 5, pageSize: 'Letter', margins: { top: 36, right: 36, bottom: 36, left: 36 }, bodyFont: 'pt-serif' };
   const { document } = await stored(page, id);
   expect(document).toMatchObject({ templateId: 'T3', accentPreset: 1, language: 'es', dateFormat: 'MonthYearShort', layout: expected });
-  await page.reload();
-  await expect(sheet(page)).toHaveAttribute('data-template', 'T3');
-  await showDesign(page);
-  await expect(radio(page, 'Forest')).toBeChecked();
-  await expect(design(page).getByRole('slider', { name: 'Line spacing' })).toHaveValue('5');
+  // DD-P14-20: the pinned WebKit build aborts on any further load of a page whose editor was opened from the library
+  // and already reloaded once (an internal `std::optional` assertion); there the reload is a fresh page of the context.
+  const url = page.url();
+  const loaded = browserName === 'webkit' ? await context.newPage() : page;
+  if (loaded === page) await page.reload();
+  else await loaded.goto(url);
+  await expect(sheet(loaded)).toHaveAttribute('data-template', 'T3');
+  await showDesign(loaded);
+  await expect(radio(loaded, 'Forest')).toBeChecked();
+  await expect(design(loaded).getByRole('slider', { name: 'Line spacing' })).toHaveValue('5');
   const other = await context.newPage();
-  await other.goto(page.url());
+  await other.goto(url);
   await expect(other.getByRole('region', { name: 'Preview' }).locator('.preview-pages')).toHaveAttribute('data-template', 'T3');
   await expect(other.getByRole('region', { name: 'Preview' }).locator('.preview-pages').getByText('ene 2020 - Actualidad').first()).toBeVisible();
   await other.close();

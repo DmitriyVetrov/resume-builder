@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CASES, ENGINE_VERSION, FIXTURES, fixture, fontBytes, OUT, photoBytes, sha, UPDATED_AT } from './shared.mjs';
+import { CASES, casesPerTemplate, ENGINE_VERSION, FIXTURES, fixture, fontBytes, OUT, photoBytes, sha, UPDATED_AT } from './shared.mjs';
 
 const engine = await import(resolve(import.meta.dirname, 'build/engine.mjs'));
 rmSync(OUT, { recursive: true, force: true });
@@ -81,5 +81,10 @@ for (const { name, size, preset, template, label } of CASES) {
 }
 writeFileSync(resolve(OUT, 'reference-hashes.json'), JSON.stringify(hashes, null, 1));
 console.log(JSON.stringify(Object.fromEntries(Object.entries(hashes).map(([key, value]) => [key, value.pages]))));
+// P14 AC-P14-10: NFR-04 asks for ≥ 10 fixture resumes per template; the count and its own negative.
+const perTemplate = casesPerTemplate(CASES);
+check('NFR-04', Object.values(perTemplate).every(n => n >= 10), `cases per template: ${Object.entries(perTemplate).map(([t, n]) => `${t}=${n}`).join(' ')}`);
+const thinned = casesPerTemplate(CASES.filter(c => c.template !== 'T4' || c.name === 'minimal'));
+check('NFR-04-negative', thinned.T4 < 10, `a thinned list is caught: T4=${thinned.T4}`);
 if (failures.length) { console.log(`RESULT FAIL ${failures.length} check(s)`); process.exit(1); }
 console.log('RESULT PASS reference');

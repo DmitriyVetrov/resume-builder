@@ -29,6 +29,9 @@ public sealed class AccountEmailDispatcher : IAccountEmailDispatcher
     {
       try
       {
+        // Every queued message has a body until it is sent; none here means this replica cannot read it (DD-P15-27).
+        // It is deferred like a failed send, never dropped: a replica that holds the key can still send it.
+        if (message.Body is null) throw new InvalidOperationException("The outbox body cannot be read with this key ring.");
         var body = message.Subject switch
         {
           "Verify email" => "/verify-email#t=" + message.Body,

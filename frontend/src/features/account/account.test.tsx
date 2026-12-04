@@ -119,7 +119,10 @@ describe('P06 account interaction and recovery', () => {
   });
 
   it('deletion cancel restores focus and sends no request', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    // MCP-01 (DD-MCP-37): the page also reads its connected apps.
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.method ?? 'GET').toBe('GET');
+      if (String(input).includes('/account/connected-apps')) return new Response(JSON.stringify({ items: [] }), { status: 200 });
       expect(String(input)).toContain('/session');
       return new Response(JSON.stringify(signedIn), { status: 200 });
     });
@@ -135,7 +138,7 @@ describe('P06 account interaction and recovery', () => {
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
-    expect(fetchMock.mock.calls.every(call => String(call[0]).includes('/session'))).toBe(true);
+    expect(fetchMock.mock.calls.every(call => String(call[0]).includes('/session') || String(call[0]).includes('/account/connected-apps'))).toBe(true);
   });
 
   it('K10 account deletion clears this device\'s thumbnails, which hold resume text (DD-P11-10)', async () => {

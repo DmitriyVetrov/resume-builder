@@ -20,8 +20,11 @@ export type PdfImage = { page: number; x: number; top: number; width: number; he
 export type Extraction = { pages: { width: number; height: number }[]; runs: PdfRun[]; markers: PdfMarker[]; images: PdfImage[]; labels?: string[] };
 
 export type Column = 'M' | 'S';
-/** A paragraph, a heading line or a list item after layout analysis. `text` carries `<b>`, `<i>` and `<a href>` markup; `plain` does not. */
-export type TextBlock = { column: Column; page: number; top: number; x: number; size: number; bold: boolean; italic: boolean; listItem: boolean; text: string; plain: string };
+/**
+ * A paragraph, a heading line or a list item after layout analysis. `text` carries `<b>`, `<i>` and `<a href>` markup;
+ * `plain` does not. `cell`: the table row and cell (from the left) the block sits in, when it is in one (IMP-02).
+ */
+export type TextBlock = { column: Column; page: number; top: number; x: number; size: number; bold: boolean; italic: boolean; listItem: boolean; text: string; plain: string; cell?: { row: number; index: number } };
 export type Analysis = { columns: 1 | 2; sidebarSide: 'left' | 'right' | null; bodySize: number; pages: number; blocks: TextBlock[]; photo: PdfImage | null; droppedImages: number };
 
 export type ImportReport = {

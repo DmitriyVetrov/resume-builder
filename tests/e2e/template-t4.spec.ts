@@ -1,6 +1,6 @@
 // TPL-01 (ADR-054): template T4 "Panel" in the Design tab — lossless switching, placement for a left sidebar, axe.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { document as seedDocument, EditorApi, RESUME_ID } from './editor-fixture';
 import { choose } from './select';
 
@@ -64,6 +64,8 @@ test('E-02 under Panel the placement control applies: Skills sits in the left si
 });
 
 test('E-03 axe is clean with Panel selected, in the light and the dark scheme (AC-TPL-06)', async ({ page }) => {
+  // Two axe passes over the painted preview: 21.0 s in WebKit under the full run, at the 30 s default (DD-P14-22).
+  test.setTimeout(60_000);
   await open(page);
   await radio(page, 'Panel').click();
   await expect(radio(page, 'Panel')).toBeChecked();

@@ -106,6 +106,11 @@ internal static class AccountEndpoints
   private static string Field(JsonElement? body, string name) => body is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.String ? field.GetString() ?? "" : "";
   private static CookieOptions Cookie(HttpContext ctx, bool httpOnly) => new() { Secure = ctx.RequestServices.GetRequiredService<IHostEnvironment>().IsProduction() || !ctx.RequestServices.GetRequiredService<IConfiguration>().GetValue("Accounts:AllowInsecureCookies", false), HttpOnly = httpOnly, SameSite = SameSiteMode.Strict, Path = "/" };
   internal static void NoStore(HttpContext ctx) => ctx.Response.Headers.CacheControl = "no-store";
+  /// <summary>T-RE-01 (DD-P15-05): one event per security action whose outcome is known; refusals before the action write none.</summary>
+  private static void Audit(HttpContext ctx, string action, bool success, Guid? accountId) =>
+    SafeLogs.Audit(ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ResumeBuilder.Api.SecurityAudit"), action, success ? "success" : "failure",
+      accountId?.ToString() ?? "-", System.Diagnostics.Activity.Current?.Id ?? ctx.TraceIdentifier, ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+      ctx.RequestServices.GetRequiredService<IClock>().UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
   private static Guid? SessionId(HttpContext ctx) => ctx.User.Identity?.IsAuthenticated == true && Guid.TryParse(ctx.User.FindFirst(AccountCookieTicketStore.SessionClaim)?.Value, out var id) ? id : null;
   internal static async Task<(AccountSessionRecord Session, AccountRecord Account)?> Current(HttpContext ctx, IAccountUseCases useCases, IAccountStore accounts)
   {
@@ -181,13 +186,14 @@ internal static class AccountEndpoints
     { ctx.Response.Headers.RetryAfter = Math.Ceiling(delay.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture); await Problem(ctx, 429, "rate_limited"); return; }
     var session = await useCases.LoginAsync(Field(body, "email"), Field(body, "password"), ctx.RequestAborted);
     await counters.RecordLoginResultAsync(accountKey, session is not null, clock.UtcNow, ctx.RequestAborted);
-    if (session is null) { await Problem(ctx, 401, "invalid_credentials"); return; }
+    if (session is null) { Audit(ctx, "login", false, null); await Problem(ctx, 401, "invalid_credentials"); return; }
     if (SessionId(ctx) is Guid oldSession) await useCases.LogoutAsync(oldSession, ctx.RequestAborted);
     var principal = AccountCookieTicketStore.Principal(session.Id, session.AccountId);
     await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, new AuthenticationProperties
     { IssuedUtc = session.CreatedAt, ExpiresUtc = session.ExpiresAt, IsPersistent = true, AllowRefresh = true });
     ctx.User = principal;
     IssueCsrf(ctx);
+    Audit(ctx, "login", true, session.AccountId);
     var account = await accounts.FindByIdAsync(session.AccountId, ctx.RequestAborted);
     NoStore(ctx); await ctx.Response.WriteAsJsonAsync(SessionBody(account), JsonOptions, ctx.RequestAborted);
   }
@@ -212,7 +218,8 @@ internal static class AccountEndpoints
   {
     if (!await CheckPost(ctx)) return; var body = await Body(ctx, "token", "newPassword"); if (body is null) return;
     if (PasswordPolicy.Validate(Field(body, "newPassword")) is string policyCode) { await ValidationProblem(ctx, "/newPassword", policyCode); return; }
-    if (!await useCases.ConfirmPasswordResetAsync(Field(body, "token"), Field(body, "newPassword"), ctx.RequestAborted)) { await Problem(ctx, 400, "token_invalid"); return; }
+    if (await useCases.ResetPasswordAsync(Field(body, "token"), Field(body, "newPassword"), ctx.RequestAborted) is not Guid resetAccount) { await Problem(ctx, 400, "token_invalid"); return; }
+    Audit(ctx, "password_reset", true, resetAccount);
     ctx.Response.StatusCode = 204;
   }
   private static async Task Reauthenticate(HttpContext ctx, IAccountUseCases useCases, IAccountStore accounts, IClock clock, AccountRateCounter rates, IAccountSecurityCounters counters)
@@ -227,6 +234,7 @@ internal static class AccountEndpoints
     { ctx.Response.Headers.RetryAfter = "60"; await Problem(ctx, 429, "rate_limited"); return; }
     var succeeded = await useCases.ReauthenticateAsync(current.Session.Id, Field(body, "password"), ctx.RequestAborted);
     await counters.RecordLoginResultAsync(key, succeeded, clock.UtcNow, ctx.RequestAborted);
+    Audit(ctx, "reauthenticate", succeeded, current.Account.Id);
     if (!succeeded) { await Problem(ctx, 403, "reauthentication_failed"); return; }
     ctx.Response.StatusCode = 204;
   }
@@ -236,6 +244,7 @@ internal static class AccountEndpoints
     if (!await CheckPost(ctx)) return; var body = await Body(ctx, "newPassword"); if (body is null) return;
     if (PasswordPolicy.Validate(Field(body, "newPassword")) is string policyCode) { await ValidationProblem(ctx, "/newPassword", policyCode); return; }
     if (!await useCases.ChangePasswordAsync(current.Session.Id, Field(body, "newPassword"), ctx.RequestAborted)) { await Problem(ctx, 401, "reauthentication_required"); return; }
+    Audit(ctx, "password_change", true, current.Account.Id);
     await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     ctx.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity());
     IssueCsrf(ctx); ctx.Response.StatusCode = 204;
@@ -245,6 +254,7 @@ internal static class AccountEndpoints
     if (await Current(ctx, useCases, accounts) is not { } current) { await Problem(ctx, 401, "unauthenticated"); return; }
     if (!await CheckCsrf(ctx)) return;
     if (!await useCases.RequestDeletionAsync(current.Session.Id, ctx.RequestAborted)) { await Problem(ctx, 401, "reauthentication_required"); return; }
+    Audit(ctx, "account_deletion_request", true, current.Account.Id);
     await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme); ctx.Response.StatusCode = 202;
   }
   private static async Task Export(HttpContext ctx, IAccountUseCases useCases, IAccountStore accounts, IClock clock, AccountRateCounter rates, IAccountSecurityCounters counters)
@@ -256,7 +266,10 @@ internal static class AccountEndpoints
     NoStore(ctx);
     var resumes = new List<JsonElement>();
     foreach (var source in ctx.RequestServices.GetServices<IAccountResumeExportSource>()) resumes.AddRange(await source.ReadForOwnerAsync(current.Account.Id, ctx.RequestAborted));
-    await ctx.Response.WriteAsJsonAsync(new { exportedAt = clock.UtcNow, account = new { id = current.Account.Id, email = current.Account.Email, createdAt = current.Account.CreatedAt, emailVerifiedAt = current.Account.EmailVerifiedAt }, resumes }, JsonOptions, ctx.RequestAborted);
+    // MCP-01 (FR-ACC-04, ADR-056 §3): the connected apps, never a token.
+    var apps = ctx.RequestServices.GetService<ResumeBuilder.Application.OAuth.IOAuthGrants>() is { } grants ? await grants.ListAsync(current.Account.Id, ctx.RequestAborted) : [];
+    await ctx.Response.WriteAsJsonAsync(new { exportedAt = clock.UtcNow, account = new { id = current.Account.Id, email = current.Account.Email, createdAt = current.Account.CreatedAt, emailVerifiedAt = current.Account.EmailVerifiedAt }, resumes, connectedApps = apps.Select(OAuthEndpoints.App) }, JsonOptions, ctx.RequestAborted);
+    Audit(ctx, "data_export", true, current.Account.Id);
   }
 }
 

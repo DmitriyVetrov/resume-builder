@@ -118,7 +118,7 @@ details.form-group summary { cursor:pointer; min-height:32px; }
 .rte-compact .rte-host .rte-content { min-height:36px; padding:6px 12px; border-radius:var(--radius-md); }
 @media(max-width:1023px) { .rte-compact .rte-host .rte-content { min-height:44px; } }
 .rte-compact .rte-toolbar { display:none; margin-top:4px; border-bottom:1px solid var(--color-input); border-radius:var(--radius-md); }
-.rte-compact:focus-within .rte-toolbar { display:flex; }
+.rte-compact:focus-within .rte-toolbar, .rte-compact[data-focused] .rte-toolbar { display:flex; }
 .ProseMirror-trailingBreak { display:inline; }
 
 .photo-row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }

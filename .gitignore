@@ -28,3 +28,17 @@ TestResults/
 
 # MCP browser session artifacts (local, transient)
 .playwright-mcp/
+.cache/
+release-records/
+
+# Terraform demo stand (INF-01): state and inputs hold secrets or machine-specific values
+infrastructure/terraform/.terraform/
+infrastructure/terraform/.tftest-split/
+infrastructure/terraform/*.tfstate
+infrastructure/terraform/*.tfstate.*
+infrastructure/terraform/*.tfvars
+infrastructure/terraform/*.auto.tfvars.json
+infrastructure/terraform/terraform.tfvars.json
+infrastructure/terraform/backend.hcl
+infrastructure/terraform/*.tfplan
+infrastructure/terraform/crash*.log

@@ -1,0 +1,26 @@
+{
+  "$comment": "MCP-01, ADR-056 §3, DD-MCP-21. The OAuth and MCP routes outside /api/v1. A backend test asserts the host serves exactly these root routes, with these methods and rate-limit policies; the web image routes them to the API.",
+  "version": "1.0.0",
+  "issuer": "{publicBaseUrl}",
+  "resource": "{publicBaseUrl}/mcp",
+  "scopes": ["resumes:read", "resumes:write"],
+  "endpoints": [
+    { "method": "GET",  "path": "/.well-known/oauth-protected-resource/mcp", "spec": "RFC 9728", "auth": "none", "rateLimitPolicy": "global" },
+    { "method": "GET",  "path": "/.well-known/oauth-authorization-server", "spec": "RFC 8414", "auth": "none", "rateLimitPolicy": "global" },
+    { "method": "POST", "path": "/oauth/register", "spec": "RFC 7591", "auth": "none", "rateLimitPolicy": "oauth-register" },
+    { "method": "GET",  "path": "/oauth/authorize", "spec": "OAuth 2.1 §4.1, RFC 7636, RFC 8707", "auth": "session (second pass, DD-MCP-19)", "rateLimitPolicy": "global" },
+    { "method": "POST", "path": "/oauth/token", "spec": "OAuth 2.1 §4.1.3, §4.3", "auth": "public client (PKCE)", "rateLimitPolicy": "oauth-token" },
+    { "method": "POST", "path": "/oauth/revoke", "spec": "RFC 7009", "auth": "public client", "rateLimitPolicy": "oauth-token" },
+    { "method": "POST", "path": "/mcp", "spec": "MCP 2026-07-28 Streamable HTTP, stateless; initialize-handshake clients of 2025-11-25 also served", "auth": "bearer (resumes:read, resumes:write)", "rateLimitPolicy": "mcp-read | mcp-write per tool" }
+  ],
+  "registration": {
+    "tokenEndpointAuthMethods": ["none"],
+    "grantTypes": ["authorization_code", "refresh_token"],
+    "responseTypes": ["code"],
+    "redirectUris": "https URLs, or loopback http://127.0.0.1 and http://localhost with any port (RFC 8252); no fragment; at most 5",
+    "codeChallengeMethods": ["S256"],
+    "applicationTypes": ["web", "native"],
+    "authorizationResponseIss": true
+  },
+  "tokens": { "format": "opaque reference", "accessTokenLifetimeSeconds": 3600, "refreshTokenLifetimeSeconds": 2592000, "refreshRotation": true }
+}

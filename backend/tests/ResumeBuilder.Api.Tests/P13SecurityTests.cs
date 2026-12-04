@@ -58,6 +58,11 @@ public sealed class P13SecurityTests(P07Containers containers)
     new("reportClientEvents", HttpMethod.Post, "/api/v1/client-events", () => Json("{\"events\":[{\"type\":\"export_failed\",\"code\":\"pdf_write\",\"resumeId\":null,\"engineVersion\":\"1.1.0\",\"occurredAt\":\"2026-11-12T10:00:00Z\"}]}")),
     // IMP-01 B-17 (DD-IMP-19): the import operation joins the matrix.
     new("structureResumeImport", HttpMethod.Post, "/api/v1/resume-imports/structure", () => Json(Imp01ImportTests.Request().ToJsonString())),
+    // MCP-01 (DD-MCP-30): consent and connected apps join the matrix.
+    new("listConnectedApps", HttpMethod.Get, "/api/v1/account/connected-apps"),
+    new("revokeConnectedApp", HttpMethod.Delete, "/api/v1/account/connected-apps/matrix-grant"),
+    new("getOAuthConsent", HttpMethod.Get, "/api/v1/oauth/consent?client_id=c&redirect_uri=https%3A%2F%2Fclient.example%2Fcb&scope=resumes%3Aread&resource=http%3A%2F%2Flocalhost%2Fmcp&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"),
+    new("decideOAuthConsent", HttpMethod.Post, "/api/v1/oauth/consent", () => Json("{\"clientId\":\"c\",\"redirectUri\":\"https://client.example/cb\",\"scope\":\"resumes:read\",\"resource\":\"http://localhost/mcp\",\"codeChallenge\":\"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM\",\"decision\":\"approve\"}")),
   ];
 
   /// <summary>Operation ID → whether the contract requires a session for it.</summary>

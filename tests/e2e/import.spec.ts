@@ -1,7 +1,7 @@
 // IMP-01 (ADR-055): CV import from the library — extraction in the browser, a mocked structuring call, review and create.
 import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from './test';
 import { document as seedDocument, EditorApi } from './editor-fixture';
 
 const FIXTURES = resolve(import.meta.dirname, '../fixtures/imports');

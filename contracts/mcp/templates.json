@@ -1,0 +1,43 @@
+{
+  "$comment": "MCP-01, ADR-056 §4, DD-MCP-08, DD-MCP-09. Read by list_templates and create_resume. A frontend test asserts names, accent names and defaults equal frontend/src/entities/template and the new-resume defaults; no code is shared.",
+  "version": "1.0.0",
+  "newResumeDefaults": { "language": "en", "dateFormat": "MonthYearLong", "showPhoto": true, "bodyFont": null },
+  "templates": [
+    {
+      "templateId": "T1",
+      "name": "Classic Timeline",
+      "description": "One column with a dated timeline; a traditional layout for most roles.",
+      "columns": 1,
+      "sidebar": null,
+      "accents": [{ "index": 0, "name": "Blue" }, { "index": 1, "name": "Navy" }, { "index": 2, "name": "Graphite" }],
+      "defaults": { "fontPreset": "M", "sectionSpacing": 10, "entrySpacing": 10, "lineSpacing": 1, "pageSize": "A4", "margin": 23, "accentPreset": 0 }
+    },
+    {
+      "templateId": "T2",
+      "name": "Compact",
+      "description": "One column with tight spacing; fits more on a page.",
+      "columns": 1,
+      "sidebar": null,
+      "accents": [{ "index": 0, "name": "Teal" }, { "index": 1, "name": "Slate" }, { "index": 2, "name": "Plum" }],
+      "defaults": { "fontPreset": "M", "sectionSpacing": 6, "entrySpacing": 6, "lineSpacing": 1, "pageSize": "A4", "margin": 23, "accentPreset": 0 }
+    },
+    {
+      "templateId": "T3",
+      "name": "Sidebar",
+      "description": "Two columns with a coloured header; skills and languages in a right sidebar.",
+      "columns": 2,
+      "sidebar": "right",
+      "accents": [{ "index": 0, "name": "Navy" }, { "index": 1, "name": "Forest" }, { "index": 2, "name": "Burgundy" }],
+      "defaults": { "fontPreset": "M", "sectionSpacing": 10, "entrySpacing": 10, "lineSpacing": 1, "pageSize": "A4", "margin": 23, "accentPreset": 0 }
+    },
+    {
+      "templateId": "T4",
+      "name": "Panel",
+      "description": "Two columns with a tinted left panel for contacts, skills and languages; a business look.",
+      "columns": 2,
+      "sidebar": "left",
+      "accents": [{ "index": 0, "name": "Teal" }, { "index": 1, "name": "Steel" }, { "index": 2, "name": "Plum" }],
+      "defaults": { "fontPreset": "M", "sectionSpacing": 4, "entrySpacing": 6, "lineSpacing": 1, "pageSize": "A4", "margin": 23, "accentPreset": 0 }
+    }
+  ]
+}

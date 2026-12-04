@@ -30,7 +30,11 @@ delete /resumes/{resumeId}/photo removePhoto P07 doc-write session+csrf
 get /resumes/{resumeId}/photo/rendition getPhotoRendition P07 global session
 get /resumes/{resumeId}/photo/master getPhotoMaster P07 global session
 post /client-events reportClientEvents P11 client-events session+csrf
-post /resume-imports/structure structureResumeImport IMP-01 resume-import session+csrf`.split('\n').map(x=>x.split(' '));
+post /resume-imports/structure structureResumeImport IMP-01 resume-import session+csrf
+get /account/connected-apps listConnectedApps MCP-01 global session
+delete /account/connected-apps/{connectedAppId} revokeConnectedApp MCP-01 global session+csrf
+get /oauth/consent getOAuthConsent MCP-01 global session
+post /oauth/consent decideOAuthConsent MCP-01 global session+csrf+verified`.split('\n').map(x=>x.split(' '));
 const security={none:[],optional:[{}, {sessionCookie:[]}], 'anon+csrf':[{csrfHeader:[]}],session:[{sessionCookie:[]}], 'session+csrf':[{sessionCookie:[],csrfHeader:[]}]};
 const norm=s=>JSON.stringify(s.map(x=>Object.keys(x).sort()).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
 function inventory(doc){const v=[];const actual=ops(doc),expected=new Map(rows.map(([m,p,id,ph,pol,auth])=>[`${m} ${p}`,{id,ph,pol,auth}]));for(const o of actual){const k=`${o.method} ${o.path}`,e=expected.get(k);if(!e){v.push(`extra operation ${k}`);continue;}if(o.op.operationId!==e.id||o.op['x-phase']!==e.ph||o.op['x-rate-limit-policy']!==e.pol||norm(o.security)!==norm(security[e.auth.replace(/\+(reauth|verified)/g,'')])||!!o.op['x-requires-reauth']!==e.auth.includes('reauth')||!!o.op['x-requires-verified-email']!==e.auth.includes('verified'))v.push(`${e.id} inventory mismatch`);expected.delete(k);}for(const [k,e] of expected)v.push(`${e.id} missing ${k}`);return v;}
@@ -42,8 +46,8 @@ function csrfOnUnsafe(doc){return ops(doc).filter(o=>['post','put','patch','dele
 function authNeeds401(doc){return ops(doc).filter(o=>!anon.has(o.op.operationId)&&!o.op.responses['401']).map(o=>`${o.op.operationId} missing 401`);}
 function unsafeNeeds403(doc){return ops(doc).filter(o=>['post','put','patch','delete'].includes(o.method)&&!o.op.responses['403']).map(o=>`${o.op.operationId} missing 403`);}
 function reauth(doc){return ops(doc).filter(o=>!!o.op['x-requires-reauth']!==['changePassword','requestAccountDeletion','exportAccountData'].includes(o.op.operationId)).map(o=>`${o.op.operationId} reauth mismatch`);}
-function verified(doc){return ops(doc).filter(o=>!!o.op['x-requires-verified-email']!==(o.op.operationId==='exportAccountData')||(o.op.operationId==='exportAccountData'&&!o.op.responses['403'])).map(o=>`${o.op.operationId} verified mismatch`);}
-function xPhaseSet(doc){return ops(doc).filter(o=>!new Set(['P04','P06','P07','P11','IMP-01']).has(o.op['x-phase'])).map(o=>`${o.op.operationId} invalid x-phase`);}
+const verifiedOps=new Set(['exportAccountData','decideOAuthConsent']);function verified(doc){return ops(doc).filter(o=>!!o.op['x-requires-verified-email']!==verifiedOps.has(o.op.operationId)||(verifiedOps.has(o.op.operationId)&&!o.op.responses['403'])).map(o=>`${o.op.operationId} verified mismatch`);}
+function xPhaseSet(doc){return ops(doc).filter(o=>!new Set(['P04','P06','P07','P11','IMP-01','MCP-01']).has(o.op['x-phase'])).map(o=>`${o.op.operationId} invalid x-phase`);}
 const logPath=join(root,'contracts/openapi/CHANGELOG.md'),phasePath='docs/phases/P02/architecture/contract-changelog.md';function changelog(s=readFileSync(logPath,'utf8')){const line=s.split('\n').find(x=>/^#{1,6}\s/.test(x)&&x.includes('1.0.0'));return [...(!line?['CHANGELOG.md missing 1.0.0 heading']:[]),...(!s.includes(phasePath)?[`CHANGELOG.md missing ${phasePath}`]:[]),...(!existsSync(join(root,phasePath))?[`missing ${phasePath}`]:[])];}
 for(const [id,fn] of Object.entries({inventory,excludedTokens,anonAllowList,schemes,csrfOnUnsafe,authNeeds401,unsafeNeeds403,reauth,verified,xPhaseSet}))test(`AC-P02-03/06/13 positive ${id}`,()=>check(id,fn,d));test('AC-P02-13 positive changelog',()=>assert.deepEqual(changelog(),[]));
 test('N-03 extra pdf operation',()=>{const m=mutate(d,x=>{const o=byId(x,'createResume').op;x.paths['/resumes/{resumeId}/pdf']={post:{...structuredClone(o),operationId:'exportPdf'}}});assert.match(inventory(m).join(),/pdf/);assert.match(excludedTokens(m).join(),/pdf/);console.log('N-03:',inventory(m),excludedTokens(m));});

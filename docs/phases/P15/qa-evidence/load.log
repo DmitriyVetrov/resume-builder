@@ -1,0 +1,58 @@
+[17:00:53] host: 8 CPUs, 23.2 GiB, load 2.31 2.03 2.78
+[17:00:53] k6: 100 virtual users, 1 min ramp, 10 min plateau
+[17:02:53] browser: NFR-02 at 10 Mbit/s under the load (Chromium, 20 samples each)
+
+Running 1 test using 1 worker
+
+NFR-02 under load {"samples":20,"library":{"runs":[1650,1645,1564,1511,1601,1550,1579,1624,1612,1542,1569,1454,1571,1647,1486,1559,1507,1459,1571,1451],"p95":1647},"editor":{"runs":[1323,1433,1264,1149,1233,1279,1185,1282,1342,1143,1195,1223,1312,1173,1321,1363,1204,1234,1235,1309],"p95":1363}}
+  ✓  1 [chromium] › load/nfr02-under-load.spec.ts:28:1 › LD01 NFR-02 at 10 Mbit/s under 100 concurrent editors: library and editor p95 ≤ 2 s over 20 cold loads each (58.5s)
+
+  1 passed (1.0m)
+npm notice
+npm notice New major version of npm available! 10.9.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+[17:03:56] browser measurement exit 0; waiting for k6
+    ✓ 'p(95)<2000' p(95)=66.89ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 25655   36.128658/s
+    checks_succeeded...: 100.00% 25655 out of 25655
+    checks_failed......: 0.00%   0 out of 25655
+
+    ✓ sign-up 202
+    ✓ login 200
+    ✓ create 201
+    ✓ library 200
+    ✓ resume 200
+    ✓ autosave 200
+
+    HTTP
+    http_req_duration..................: avg=26.67ms med=18.2ms  p(90)=54.55ms p(95)=66.56ms p(99)=95.8ms  max=766.17ms
+      { expected_response:true }.......: avg=26.67ms med=18.2ms  p(90)=54.55ms p(95)=66.56ms p(99)=95.8ms  max=766.17ms
+      { name:getResume }...............: avg=14.63ms med=11.62ms p(90)=28.22ms p(95)=35.73ms p(99)=52.53ms max=83.74ms 
+      { name:listResumes }.............: avg=8.14ms  med=5.27ms  p(90)=15.83ms p(95)=20.49ms p(99)=33.36ms max=49.59ms 
+      { name:replaceResumeDocument }...: avg=27.87ms med=21.46ms p(90)=56.48ms p(95)=66.89ms p(99)=83.67ms max=122.51ms
+    http_req_failed....................: 0.00%  0 out of 25755
+    http_reqs..........................: 25755  36.269483/s
+
+    EXECUTION
+    iteration_duration.................: avg=31.36s  med=31.33s  p(90)=31.54s  p(95)=31.62s  p(99)=31.82s  max=33.35s  
+    iterations.........................: 2100   2.957325/s
+    vus................................: 2      min=1          max=100
+    vus_max............................: 100    min=100        max=100
+
+    NETWORK
+    data_received......................: 56 MB  79 kB/s
+    data_sent..........................: 438 MB 617 kB/s
+
+
+
+[17:12:44] k6 exit 0, load 2.79 3.55 3.34
+[17:12:44] LOAD PASS

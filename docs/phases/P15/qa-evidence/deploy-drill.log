@@ -1,0 +1,138 @@
+[16:41:31] 1. previous release (a6c5186ff5e4a5acff76d912be2770d570943206)
+ Network resumiser-rehearsal_rehearsal Creating 
+ Network resumiser-rehearsal_rehearsal Created 
+ Container resumiser-rehearsal-ingress-1 Creating 
+ Container resumiser-rehearsal-mailpit-1 Creating 
+ Container resumiser-rehearsal-web-1 Creating 
+ Container resumiser-rehearsal-mongo-1 Creating 
+ Container resumiser-rehearsal-azurite-1 Creating 
+ Container resumiser-rehearsal-azurite-1 Created 
+ Container resumiser-rehearsal-mailpit-1 Created 
+ Container resumiser-rehearsal-web-1 Created 
+ Container resumiser-rehearsal-mongo-1 Created 
+ Container resumiser-rehearsal-ingress-1 Created 
+ Container resumiser-rehearsal-azurite-1 Starting 
+ Container resumiser-rehearsal-mailpit-1 Starting 
+ Container resumiser-rehearsal-ingress-1 Starting 
+ Container resumiser-rehearsal-mongo-1 Starting 
+ Container resumiser-rehearsal-web-1 Starting 
+ Container resumiser-rehearsal-web-1 Started 
+ Container resumiser-rehearsal-mongo-1 Started 
+ Container resumiser-rehearsal-ingress-1 Started 
+ Container resumiser-rehearsal-mailpit-1 Started 
+ Container resumiser-rehearsal-azurite-1 Started 
+ Container resumiser-rehearsal-azurite-1 Running 
+ Container resumiser-rehearsal-mailpit-1 Running 
+ Container resumiser-rehearsal-mongo-1 Running 
+ Container resumiser-rehearsal-azurite-1 Waiting 
+ Container resumiser-rehearsal-mailpit-1 Waiting 
+ Container resumiser-rehearsal-mongo-1 Waiting 
+ Container resumiser-rehearsal-mailpit-1 Healthy 
+ Container resumiser-rehearsal-azurite-1 Healthy 
+ Container resumiser-rehearsal-mongo-1 Healthy 
+[16:41:39] deploying images 688728c3bbae and 335eeb47004e (API, web; 1 API replica(s))
+ Container resumiser-rehearsal-web-1 Running 
+ Container resumiser-rehearsal-api-1-1 Creating 
+ Container resumiser-rehearsal-api-1-1 Created 
+ Container resumiser-rehearsal-api-1-1 Starting 
+ Container resumiser-rehearsal-api-1-1 Started 
+curl: (7) Failed to connect to 10.213.0.21 port 8080 after 0 ms: Could not connect to server
+curl: (28) Operation timed out after 2002 milliseconds with 0 bytes received
+smoke: HTTP is redirected to HTTPS
+smoke: the SPA shell with its security headers
+smoke: health and routing to the API
+smoke: sign up, log in, create, read, list, trash, delete the account
+SMOKE PASS https://localhost:4443
+[16:41:50] 2. candidate over it (38ccf1e706034bb96e93da357a9aeac2de3dac57)
+[16:41:50] deploying images 1d8f290f90e9 and c15203f3bcc4 (API, web; 2 API replica(s))
+ Container resumiser-rehearsal-api-1-1 Recreate 
+ Container resumiser-rehearsal-api-2-1 Creating 
+ Container resumiser-rehearsal-web-1 Recreate 
+ Container resumiser-rehearsal-api-2-1 Created 
+ Container resumiser-rehearsal-api-1-1 Recreated 
+ Container resumiser-rehearsal-web-1 Recreated 
+ Container resumiser-rehearsal-api-2-1 Starting 
+ Container resumiser-rehearsal-web-1 Starting 
+ Container resumiser-rehearsal-api-1-1 Starting 
+ Container resumiser-rehearsal-api-2-1 Started 
+ Container resumiser-rehearsal-web-1 Started 
+ Container resumiser-rehearsal-api-1-1 Started 
+curl: (7) Failed to connect to 10.213.0.21 port 8080 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 10.213.0.22 port 8080 after 0 ms: Could not connect to server
+curl: (28) Operation timed out after 2002 milliseconds with 0 bytes received
+curl: (28) Operation timed out after 2001 milliseconds with 0 bytes received
+smoke: HTTP is redirected to HTTPS
+smoke: the SPA shell with its security headers
+smoke: health and routing to the API
+smoke: sign up, log in, create, read, list, trash, delete the account
+SMOKE PASS https://localhost:4443
+[16:42:53] data written: resume 01a20949-fb0c-744b-b620-102857f9daca version 2 with a photo
+[16:42:53] 3. rollback to the previous release record
+rollback: release a6c5186ff5e4a5acff76d912be2770d570943206
+[16:42:53] deploying images 688728c3bbae and 335eeb47004e (API, web; 1 API replica(s))
+ Container resumiser-rehearsal-web-1 Recreate 
+ Container resumiser-rehearsal-api-1-1 Recreate 
+ Container resumiser-rehearsal-api-1-1 Recreated 
+ Container resumiser-rehearsal-web-1 Recreated 
+ Container resumiser-rehearsal-api-1-1 Starting 
+ Container resumiser-rehearsal-web-1 Starting 
+ Container resumiser-rehearsal-api-1-1 Started 
+ Container resumiser-rehearsal-web-1 Started 
+curl: (7) Failed to connect to 10.213.0.21 port 8080 after 0 ms: Could not connect to server
+curl: (28) Operation timed out after 2001 milliseconds with 0 bytes received
+smoke: HTTP is redirected to HTTPS
+smoke: the SPA shell with its security headers
+smoke: health and routing to the API
+smoke: sign up, log in, create, read, list, trash, delete the account
+SMOKE PASS https://localhost:4443
+[16:43:44] after rollback: resume, version and photo intact
+[16:43:44] 4. forward to the candidate again
+rollback: release 38ccf1e706034bb96e93da357a9aeac2de3dac57
+[16:43:44] deploying images 1d8f290f90e9 and c15203f3bcc4 (API, web; 2 API replica(s))
+ Container resumiser-rehearsal-api-1-1 Recreate 
+ Container resumiser-rehearsal-web-1 Recreate 
+ Container resumiser-rehearsal-api-1-1 Recreated 
+ Container resumiser-rehearsal-web-1 Recreated 
+ Container resumiser-rehearsal-api-2-1 Starting 
+ Container resumiser-rehearsal-web-1 Starting 
+ Container resumiser-rehearsal-api-1-1 Starting 
+ Container resumiser-rehearsal-api-1-1 Started 
+ Container resumiser-rehearsal-api-2-1 Started 
+ Container resumiser-rehearsal-web-1 Started 
+curl: (7) Failed to connect to 10.213.0.21 port 8080 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 10.213.0.22 port 8080 after 0 ms: Could not connect to server
+curl: (28) Operation timed out after 2001 milliseconds with 0 bytes received
+curl: (28) Operation timed out after 2001 milliseconds with 0 bytes received
+smoke: HTTP is redirected to HTTPS
+smoke: the SPA shell with its security headers
+smoke: health and routing to the API
+smoke: sign up, log in, create, read, list, trash, delete the account
+SMOKE PASS https://localhost:4443
+[16:43:55] after roll-forward: resume, version and photo intact
+[16:43:55] 5. negative: no API replica, smoke must fail
+ Container resumiser-rehearsal-api-2-1 Stopping 
+ Container resumiser-rehearsal-api-1-1 Stopping 
+ Container resumiser-rehearsal-api-2-1 Stopped 
+ Container resumiser-rehearsal-api-1-1 Stopped 
+FAIL: liveness: expected 200, got 502
+ Container resumiser-rehearsal-mongo-1 Waiting 
+ Container resumiser-rehearsal-azurite-1 Waiting 
+ Container resumiser-rehearsal-mailpit-1 Waiting 
+ Container resumiser-rehearsal-azurite-1 Waiting 
+ Container resumiser-rehearsal-mailpit-1 Waiting 
+ Container resumiser-rehearsal-mongo-1 Waiting 
+ Container resumiser-rehearsal-mailpit-1 Healthy 
+ Container resumiser-rehearsal-azurite-1 Healthy 
+ Container resumiser-rehearsal-mailpit-1 Healthy 
+ Container resumiser-rehearsal-mongo-1 Healthy 
+ Container resumiser-rehearsal-api-2-1 Starting 
+ Container resumiser-rehearsal-mongo-1 Healthy 
+ Container resumiser-rehearsal-azurite-1 Healthy 
+ Container resumiser-rehearsal-api-1-1 Starting 
+ Container resumiser-rehearsal-api-1-1 Started 
+ Container resumiser-rehearsal-api-2-1 Started 
+curl: (7) Failed to connect to 10.213.0.21 port 8080 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 10.213.0.22 port 8080 after 0 ms: Could not connect to server
+curl: (28) Operation timed out after 2002 milliseconds with 0 bytes received
+curl: (28) Operation timed out after 2002 milliseconds with 0 bytes received
+[16:44:56] DEPLOY DRILL PASS

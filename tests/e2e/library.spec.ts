@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from './test';
 
 type Summary = { id: string; version: number; title: string; templateId: string; createdAt: string; updatedAt: string; deletedAt: string | null; purgeAt: string | null };
 type Stored = Summary & { document: Record<string, unknown> };
@@ -26,8 +26,8 @@ class FixtureApi {
     return id;
   }
 
-  private problem(route: Route, status: number, code: string) {
-    return route.fulfill({ status, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Error', status, code, traceId: 'synthetic-trace' }) });
+  private problem(route: Route, status: number, code: string, extra: Record<string, unknown> = {}) {
+    return route.fulfill({ status, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Error', status, code, traceId: 'synthetic-trace', ...extra }) });
   }
 
   async install(page: Page) {
@@ -65,7 +65,7 @@ class FixtureApi {
     if (!stored) return this.problem(route, 404, 'not_found');
     if (method === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', headers: { ETag: `"${stored.version}"` }, body: JSON.stringify(this.full(stored)) });
     if (!headers['if-match']) { this.violations.push(`if-match ${method} ${path}`); return this.problem(route, 428, 'precondition_required'); }
-    if (headers['if-match'] !== `"${stored.version}"`) return this.problem(route, 412, 'version_mismatch');
+    if (headers['if-match'] !== `"${stored.version}"`) return this.problem(route, 412, 'version_mismatch', { currentVersion: stored.version, updatedAt: '2026-11-01T10:00:00.000Z' });
     stored.version++;
     stored.updatedAt = '2026-11-20T10:00:00.000Z';
     if (match?.[2] === '/document') {

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { choose } from '../select';
@@ -88,7 +88,8 @@ test('A02 the Design tab: counter, Fit to pages, undo, picker of painted thumbna
   await page.locator('#right-tab-Design').click();
   const count = design(page).getByTestId('page-count');
   await expect(count).toHaveText('2 pages');
-  await expect(design(page).locator('.page-thumbnail')).toHaveCount(3, { timeout: 20_000 });
+  // Four templates since TPL-01 (ADR-054), as the fixture suite's Y01.
+  await expect(design(page).locator('.page-thumbnail')).toHaveCount(4, { timeout: 20_000 });
   await shot(page, 'design-tab');
   await choose(design(page).getByRole('combobox', { name: 'Fit to pages' }), '1');
   await design(page).getByRole('button', { name: 'Fit' }).click();
@@ -167,7 +168,9 @@ test('A05 library thumbnails: painted, cached, cleared with local data (AC-P11-1
   await expect.poll(rows).toBe(0);
 });
 
-test('A06 NFR-02 at 10 Mbit/s, cold: 12 library cards, and the editor with a four-page resume (AC-P11-11, 12)', async ({ page }) => {
+test('A06 NFR-02 at 10 Mbit/s, cold: 12 library cards, and the editor with a four-page resume (AC-P11-11, 12)', async ({ page, browserName }) => {
+  // DD-P14-03: the 10 Mbit/s profile is CDP network emulation, which only Chromium has; NFR-02 is measured there.
+  test.skip(browserName !== 'chromium', 'NFR-02 throttling needs CDP (Chromium only, DD-P14-03)');
   test.setTimeout(300_000);
   await signIn(page);
   for (let index = 0; index < 12; index++) await create(page, fixture('one-page', ['T1', 'T2', 'T3'][index % 3]));

@@ -1,6 +1,6 @@
 // NFR-01 through the real editor: from the input event to the changed text in the painted page, then two frames for the paint.
 // Outside the phase suite: a timing limit there would fail on machine load, not on code (`bash scripts/ci/rendering.sh bench`).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { EditorApi, RESUME_ID } from './editor-fixture';

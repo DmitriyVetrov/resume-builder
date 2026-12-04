@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {load,run,bin,contract,temp,mutate,byId,resolve} from './helpers.mjs';const d=load();
-const rootFields=x=>[...(x.openapi==='3.1.0'?[]:['openapi']),...(x.info?.version==='1.2.0'?[]:['info.version']),...(x.servers?.length===1&&x.servers[0]?.url==='/api/v1'?[]:['servers'])];
+const rootFields=x=>[...(x.openapi==='3.1.0'?[]:['openapi']),...(x.info?.version==='1.3.0'?[]:['info.version']),...(x.servers?.length===1&&x.servers[0]?.url==='/api/v1'?[]:['servers'])];
 test('AC-P02-02 positive root fields',()=>assert.deepEqual(rootFields(d),[]));
 test('N-25 second server',()=>{const x=structuredClone(d);x.servers.push({url:'/api/v2'});assert.deepEqual(rootFields(x),['servers']);console.log('N-25: servers');});
 function lint(p){return run(bin('redocly'),['lint',p,'--config','tests/contract/redocly.yaml']);}

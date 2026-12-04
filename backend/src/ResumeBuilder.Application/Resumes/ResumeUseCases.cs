@@ -37,6 +37,8 @@ public interface IResumeUseCases
   Task<SnapshotListPage?> ListSnapshotsAsync(Guid ownerId, Guid resumeId, int limit, ListPosition? after, CancellationToken cancellationToken);
   Task<ResumeSnapshot?> GetSnapshotAsync(Guid ownerId, Guid resumeId, Guid snapshotId, CancellationToken cancellationToken);
   Task<ResumeResult> CreateSnapshotAsync(KeyedRequest request, Guid resumeId, CancellationToken cancellationToken);
+  /// <summary>ADR-056 §6: a `before_agent_edit` snapshot of the current version, unless one was made in the last 30 minutes.</summary>
+  Task EnsureAgentSnapshotAsync(Guid ownerId, Guid resumeId, CancellationToken cancellationToken);
   Task<ResumeResult> UploadPhotoAsync(KeyedRequest request, Guid resumeId, byte[] file, PhotoFormat format, IfMatchValue ifMatch, CancellationToken cancellationToken);
   Task<ResumeResult> UpdateCropAsync(KeyedRequest request, Guid resumeId, PhotoCrop crop, IfMatchValue ifMatch, CancellationToken cancellationToken);
   Task<ResumeResult> RemovePhotoAsync(KeyedRequest request, Guid resumeId, IfMatchValue ifMatch, CancellationToken cancellationToken);
@@ -337,6 +339,19 @@ public sealed class ResumeUseCases(
     },
     result => result.Snapshot!.Id,
     cancellationToken);
+
+  public const string AgentEditReason = "before_agent_edit";
+  public static readonly TimeSpan AgentSnapshotWindow = TimeSpan.FromMinutes(30);
+
+  public async Task EnsureAgentSnapshotAsync(Guid ownerId, Guid resumeId, CancellationToken cancellationToken)
+  {
+    var now = clock.UtcNow;
+    if (await snapshots.HasRecentAsync(ownerId, resumeId, AgentEditReason, now - AgentSnapshotWindow, cancellationToken)) return;
+    if (await store.FindAsync(ownerId, resumeId, cancellationToken) is not { DeletedAt: null } resume) return;
+    var (snapshot, created) = await snapshots.InsertOrGetAsync(new ResumeSnapshot(Guid.CreateVersion7(now), ownerId, resumeId, resume.Version, AgentEditReason, now, now + ResumeLimits.SnapshotRetention, resume.Document), cancellationToken);
+    // DD-MCP-33: the version already had a snapshot; it now says what it is the version before.
+    if (!created && snapshot.Reason != AgentEditReason) await snapshots.RelabelAsync(ownerId, resumeId, snapshot.Id, AgentEditReason, cancellationToken);
+  }
 
   // ---------------------------------------------------------------- photos
 

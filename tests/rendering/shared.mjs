@@ -22,6 +22,8 @@ export const CASES = [
   ...['T2', 'T3', 'T4'].map(template => ({ name: 'four-pages', size: 'Letter', preset: 'M', template, label: `four-pages-${template}-Letter` })),
   ...MIRRORS.map(name => ({ name, size: 'A4', preset: 'M', template: 'T4', label: `${name}-T4` })),
 ];
+/** P14 AC-P14-10 (NFR-04): the cases each template is checked on; NFR-04 asks for at least ten. */
+export const casesPerTemplate = cases => Object.fromEntries(TEMPLATES.map(template => [template, new Set(cases.filter(c => c.template === template).map(c => c.name)).size]));
 export const UPDATED_AT = '2026-11-05T10:00:00.000Z';
 export const ENGINE_VERSION = 'gate';
 export const sha = bytes => createHash('sha256').update(bytes).digest('hex');

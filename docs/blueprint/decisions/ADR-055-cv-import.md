@@ -131,3 +131,28 @@ The remaining blocks are the description. Dates are read as in §4 (start, end, 
 `dateText`. A section that does not start with an entry row keeps its text unchanged, and the parser still
 only picks and splits the source's own strings. A list glyph set as a separate run of its own ("●", then the
 text) now marks a list item and no longer decides the line's weight (§3). Details: IMP-01 DD-IMP-27.
+
+## Amendment 2 — tables and grids inside a column; entities in the verbatim check (operator, 2026-11-21, `DELEGATED-DEFAULT`)
+
+IMP-01's acceptance run on a real CV (AC-IMP-08) failed. The CV lays out its experience as a two-cell table (a
+narrow cell with organisation, location and dates beside a wide cell with title and bullets) and its skills as a
+grid of items. Its full-width summary breaks any page-level gutter, so §3 read the page as one column and ordered
+lines by baseline across the cells. The bullets and locations were then not contiguous in the source, and the
+verbatim check dropped them. IMP-02 changes three rules:
+
+- **§3 reading order.** Inside each region of a page, a band is a vertical run of rows with a gutter of at least
+  1.5 em that no line crosses. It ends at a crossing line, at a gap of more than 1 em, or at a title-like line on
+  one side after the other side has ended. A table row starts where two cells or more start a block on one
+  baseline. A band is read row by row, and each row cell by cell from the left. A gutter counts only when some
+  row has two lines or more on each side of it, so a column of right-aligned dates is never a cell. The line tags
+  sent to the model are unchanged.
+- **§5.2 normalisation.** The extraction escapes `& < > "` so that its three-tag markup stays unambiguous. The
+  verbatim check now decodes exactly those four entities, once, after removing the tags, on both sides. It also
+  decodes the four entities in link targets. A literal tag shown in a CV stays text, and the check is no more
+  lenient than before.
+- **§5.4 fallback.** A section laid out as a two-cell table becomes `entries`, one per row: the organisation,
+  location and dates come from the left cell, the title and description from the right cell (extending
+  Amendment 1). The parser still only picks and joins adjacent source lines.
+
+The builder also keeps a contact's own link target when it is safe and differs from the URL derived from the
+text (FR-HDR-04). Details: IMP-02 DD-IMP2-02, DD-IMP2-06, DD-IMP2-10 to DD-IMP2-13.

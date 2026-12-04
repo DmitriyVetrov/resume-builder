@@ -11,7 +11,11 @@ public sealed class ArchitectureTests
   private static readonly string[] Layers = ["Domain", "Application", "Infrastructure", "Api"];
   private static readonly string[] OperationalFields = ["EventName", "Code", "TraceId", "RouteTemplate", "Status", "ElapsedMs", "Type", "ResumeId", "EngineVersion",
     // IMP-01 (ADR-055 §6): the import event carries an outcome code, the tiers used and token counts, never text.
-    "Outcome", "Tiers", "InputTokens", "OutputTokens"];
+    "Outcome", "Tiers", "InputTokens", "OutputTokens",
+    // MCP-01 (DD-MCP-14): a tool call is logged by tool name, status, duration, resume version and the user's opaque ID, never arguments or results.
+    "Tool", "Version", "UserId",
+    // P15 (T-RE-01, DD-P15-05): the security audit event; an address is allowed in security logs only (ADR-039 §5).
+    "Action", "AccountId", "ClientIp", "At"];
 
   [Theory]
   [InlineData("Domain")]
@@ -41,10 +45,43 @@ public sealed class ArchitectureTests
         "Domain" => Array.Empty<string>(),
         "Application" => ["ResumeBuilder.Domain"],
         "Infrastructure" => ["ResumeBuilder.Application", "ResumeBuilder.Domain"],
-        _ => ["ResumeBuilder.Application", "ResumeBuilder.Infrastructure"]
+        // MCP-01 (ADR-056 §2): the API process hosts the MCP adapter.
+        _ => ["ResumeBuilder.Application", "ResumeBuilder.Infrastructure", "ResumeBuilder.Mcp"]
       };
       Assert.Empty(ForbiddenEdges(layer, actual, allowed));
     }
+  }
+
+  /// <summary>AR-01 (MCP-01): the MCP adapter is a presentation adapter over Application; the inner layers know neither the MCP SDK nor OpenIddict.</summary>
+  [Fact]
+  public void McpAdapterDependsOnApplicationOnly()
+  {
+    var mcp = XDocument.Load(Path.Combine(Src, "ResumeBuilder.Mcp", "ResumeBuilder.Mcp.csproj"));
+    var references = mcp.Descendants("ProjectReference").Select(x => Path.GetFileNameWithoutExtension((string?)x.Attribute("Include") ?? "")).ToArray();
+    Assert.Equal(["ResumeBuilder.Application"], references);
+    Assert.Equal(["ModelContextProtocol.AspNetCore"], mcp.Descendants("PackageReference").Select(x => (string?)x.Attribute("Include")));
+    foreach (var layer in new[] { "Domain", "Application" })
+    {
+      var packages = XDocument.Load(Project(layer)).Descendants("PackageReference").Select(x => (string?)x.Attribute("Include") ?? "").ToArray();
+      Assert.DoesNotContain(packages, p => p.StartsWith("OpenIddict", StringComparison.Ordinal) || p.StartsWith("ModelContextProtocol", StringComparison.Ordinal));
+      Assert.All(ApiSources(Path.Combine(Src, $"ResumeBuilder.{layer}")), file =>
+      {
+        var source = File.ReadAllText(file);
+        Assert.DoesNotContain("OpenIddict", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("ModelContextProtocol", source, StringComparison.Ordinal);
+      });
+    }
+    var infrastructure = XDocument.Load(Project("Infrastructure")).Descendants("ProjectReference").Select(x => Path.GetFileNameWithoutExtension((string?)x.Attribute("Include") ?? ""));
+    Assert.DoesNotContain("ResumeBuilder.Mcp", infrastructure);
+  }
+
+  /// <summary>AR-02 (MCP-01, DD-MCP-14): the adapter's log calls carry operational fields only, and it has at least one.</summary>
+  [Fact]
+  public void McpLoggingCallsContainOnlyOperationalScalarFields()
+  {
+    var sources = ApiSources(Path.Combine(Src, "ResumeBuilder.Mcp")).Select(File.ReadAllText).ToArray();
+    Assert.True(sources.Sum(source => Regex.Count(source, @"LoggerMessage\.Define\s*<")) > 0, "The MCP adapter logs each tool call through a LoggerMessage template");
+    Assert.All(sources, source => Assert.Empty(UnsafeLogArguments(source)));
   }
 
   [Fact]

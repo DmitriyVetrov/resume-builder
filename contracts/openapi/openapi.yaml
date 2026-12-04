@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Resume Builder API
-  version: 1.2.0
+  version: 1.3.0
   license:
     name: Proprietary (all rights reserved; no license granted)
     identifier: LicenseRef-Proprietary
@@ -75,6 +75,7 @@ info:
     | `internal_error` | 500 |
     | `service_unavailable` | 503 |
     | `import_unavailable` | 503 (`structureResumeImport`: no structured draft; the client uses its fallback parser) |
+    | `oauth_request_invalid` | 400 (`getOAuthConsent`, `decideOAuthConsent`: unknown client, unregistered redirect URI, PKCE other than `S256`, unknown scope or resource) |
 
     `ValidationIssue.code` catalogue (open): schema rules `required`, `type`, `const`, `enum`,
     `format`, `pattern`, `min_length`, `max_length`, `minimum`, `maximum`, `multiple_of`,
@@ -106,7 +107,7 @@ info:
 
     ## Limits (NFR-12, ADR-038)
     JSON body ≤ 1 MB; `uploadPhoto` body ≤ 6 MB with a `file` part ≤ 5 MB; `reportClientEvents`
-    body ≤ 16 KB; `structureResumeImport` body ≤ 256 KB → 413 `payload_too_large`. Unsafe requests accept only `application/json`
+    body ≤ 16 KB; `structureResumeImport` body ≤ 256 KB; `decideOAuthConsent` body ≤ 16 KB → 413 `payload_too_large`. Unsafe requests accept only `application/json`
     (`multipart/form-data` for `uploadPhoto`) → otherwise 415 `unsupported_media_type`. Each
     operation names its ADR-038 rate-limit policy in `x-rate-limit-policy`; limits answer 429
     `rate_limited` with `Retry-After` (seconds).
@@ -140,6 +141,10 @@ tags:
     description: Content-free client error events (NFR-13, ADR-010 §8).
   - name: Imports
     description: Structuring the text of an imported CV (ADR-055). The file and the photo stay in the browser.
+  - name: Connections
+    description: |
+      Consent for an AI client connecting through the MCP server, and the user's connected apps (ADR-056).
+      The OAuth protocol endpoints themselves are outside `/api/v1` and listed in `contracts/mcp/oauth.json`.
 
 paths:
   /health/live:
@@ -616,6 +621,68 @@ paths:
           $ref: '#/components/responses/ReauthenticationRequired'
         '403':
           $ref: '#/components/responses/EmailNotVerified'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+
+  /account/connected-apps:
+    get:
+      tags: [Connections]
+      operationId: listConnectedApps
+      summary: List connected apps
+      description: |
+        The AI clients the user approved through the MCP server (ADR-056 §3), newest first, at most 100.
+        The client name is self-declared at registration and not verified; the redirect host is shown
+        beside it.
+      x-phase: MCP-01
+      x-rate-limit-policy: global
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The connected apps.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectedAppList'
+              examples:
+                apps:
+                  $ref: '#/components/examples/ConnectedAppListExample'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+
+  /account/connected-apps/{connectedAppId}:
+    delete:
+      tags: [Connections]
+      operationId: revokeConnectedApp
+      summary: Disconnect an app
+      description: |
+        Revokes the grant and every access and refresh token issued under it, effective immediately.
+        Revoking a grant that is already gone is 404.
+      x-phase: MCP-01
+      x-rate-limit-policy: global
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: '#/components/parameters/ConnectedAppId'
+      responses:
+        '204':
+          description: The grant is revoked.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/CsrfForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
         default:
@@ -1510,6 +1577,93 @@ paths:
         default:
           $ref: '#/components/responses/UnexpectedError'
 
+  /oauth/consent:
+    get:
+      tags: [Connections]
+      operationId: getOAuthConsent
+      summary: Describe an authorization request for the consent page
+      description: |
+        The consent page passes the query of the client's `/oauth/authorize` request (DD-MCP-19). The
+        server checks the client, the exact redirect URI, PKCE `S256`, the scopes and the resource, and
+        returns what the page shows. Nothing is stored.
+      x-phase: MCP-01
+      x-rate-limit-policy: global
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/OAuthClientId'
+        - $ref: '#/components/parameters/OAuthRedirectUri'
+        - $ref: '#/components/parameters/OAuthScope'
+        - $ref: '#/components/parameters/OAuthResource'
+        - $ref: '#/components/parameters/OAuthCodeChallenge'
+        - $ref: '#/components/parameters/OAuthCodeChallengeMethod'
+      responses:
+        '200':
+          description: The request is valid; what the consent page shows.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthConsentRequest'
+              examples:
+                request:
+                  $ref: '#/components/examples/OAuthConsentRequestExample'
+        '400':
+          $ref: '#/components/responses/OAuthRequestInvalid'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+    post:
+      tags: [Connections]
+      operationId: decideOAuthConsent
+      summary: Approve or deny an authorization request
+      description: |
+        Records the user's decision, bound to the user, client, redirect URI, scopes, resource and
+        `codeChallenge`, for one use within 5 minutes (DD-MCP-19). The page then navigates to the same
+        `/oauth/authorize` request, which consumes it: approve issues the authorization code, deny returns
+        `access_denied` to the client. Approving needs a verified address. Body ≤ 16 KB.
+      x-phase: MCP-01
+      x-rate-limit-policy: global
+      x-requires-verified-email: true
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthConsentDecision'
+            example:
+              clientId: 8f6f1c1e-3c55-4c63-9a0e-2f0d4c1b7a90
+              redirectUri: https://claude.ai/api/mcp/auth_callback
+              scope: resumes:read resumes:write
+              resource: https://resumiser.example/mcp
+              codeChallenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+              decision: approve
+      responses:
+        '204':
+          description: The decision is recorded.
+        '400':
+          $ref: '#/components/responses/OAuthRequestInvalid'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ConsentForbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -1524,6 +1678,69 @@ components:
       description: Echo of the readable `XSRF-TOKEN` cookie issued by `getSession`, `login` and `logout`. Required on every unsafe method, anonymous authentication requests included.
 
   parameters:
+    ConnectedAppId:
+      name: connectedAppId
+      in: path
+      required: true
+      description: Connected app (grant) ID from `listConnectedApps`. A grant of another user is reported as 404.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+        pattern: '^[A-Za-z0-9_-]{1,64}$'
+    OAuthClientId:
+      name: client_id
+      in: query
+      required: true
+      description: The `client_id` of the authorization request.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    OAuthRedirectUri:
+      name: redirect_uri
+      in: query
+      required: true
+      description: The `redirect_uri` of the authorization request; must equal a registered one exactly.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 2048
+    OAuthScope:
+      name: scope
+      in: query
+      required: true
+      description: Space-separated scopes, a subset of `resumes:read resumes:write`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    OAuthResource:
+      name: resource
+      in: query
+      required: true
+      description: The resource indicator (RFC 8707); must be this server's `/mcp` URI.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 2048
+    OAuthCodeChallenge:
+      name: code_challenge
+      in: query
+      required: true
+      description: The PKCE code challenge (RFC 7636).
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{43,128}$'
+    OAuthCodeChallengeMethod:
+      name: code_challenge_method
+      in: query
+      required: true
+      description: Only `S256` is accepted; anything else is 400 `oauth_request_invalid`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 20
     ResumeId:
       name: resumeId
       in: path
@@ -1677,6 +1894,30 @@ components:
       example: 1
 
   responses:
+    OAuthRequestInvalid:
+      description: The authorization request is not valid for this server, or the body fails validation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            oauthRequestInvalid:
+              $ref: '#/components/examples/ProblemOAuthRequestInvalid'
+            validationFailed:
+              $ref: '#/components/examples/ProblemValidationFailed'
+            malformedRequest:
+              $ref: '#/components/examples/ProblemMalformedRequest'
+    ConsentForbidden:
+      description: Missing or invalid CSRF token, or the address is not verified.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            csrfTokenInvalid:
+              $ref: '#/components/examples/ProblemCsrfTokenInvalid'
+            emailNotVerified:
+              $ref: '#/components/examples/ProblemEmailNotVerified'
     ValidationBadRequest:
       description: The request is malformed or fails validation.
       content:
@@ -2659,7 +2900,10 @@ components:
           description: Resume version the snapshot captures.
         reason:
           type: string
-          enum: [auto, before_export]
+          enum: [auto, before_export, before_agent_edit]
+          description: |
+            `before_agent_edit` is made by the server before the first write of an AI client in 30 minutes
+            (ADR-056 §6); clients never request it.
         createdAt:
           $ref: '#/components/schemas/Timestamp'
         expiresAt:
@@ -2709,7 +2953,7 @@ components:
           $ref: '#/components/schemas/Timestamp'
     AccountDataExport:
       type: object
-      required: [exportedAt, account, resumes]
+      required: [exportedAt, account, resumes, connectedApps]
       properties:
         exportedAt:
           $ref: '#/components/schemas/Timestamp'
@@ -2721,6 +2965,71 @@ components:
           description: Every resume of the account, active and trashed.
           items:
             $ref: '#/components/schemas/Resume'
+        connectedApps:
+          type: array
+          maxItems: 100
+          description: The AI clients connected through the MCP server (ADR-056 §3). No tokens.
+          items:
+            $ref: '#/components/schemas/ConnectedApp'
+    ConnectedApp:
+      type: object
+      required: [id, clientName, redirectHost, scopes, connectedAt]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[A-Za-z0-9_-]{1,64}$'
+        clientName:
+          type: string
+          maxLength: 200
+          description: Self-declared at registration; not verified.
+        redirectHost:
+          type: string
+          maxLength: 255
+          description: Host of the client's redirect URI, e.g. `claude.ai` or `127.0.0.1`.
+        scopes:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/OAuthScopeName'
+        connectedAt:
+          $ref: '#/components/schemas/Timestamp'
+    ConnectedAppList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ConnectedApp'
+    OAuthScopeName:
+      type: string
+      enum: ['resumes:read', 'resumes:write']
+    OAuthConsentRequest:
+      type: object
+      required: [clientId, clientName, redirectHost, scopes, resource]
+      properties:
+        clientId:
+          type: string
+          maxLength: 200
+        clientName:
+          type: string
+          maxLength: 200
+          description: Self-declared at registration; not verified.
+        redirectHost:
+          type: string
+          maxLength: 255
+        scopes:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/OAuthScopeName'
+        resource:
+          type: string
+          maxLength: 2048
     AccountData:
       type: object
       required: [id, email, createdAt, emailVerifiedAt]
@@ -2876,6 +3185,33 @@ components:
           writeOnly: true
           minLength: 1
           maxLength: 128
+    OAuthConsentDecision:
+      type: object
+      additionalProperties: false
+      required: [clientId, redirectUri, scope, resource, codeChallenge, decision]
+      properties:
+        clientId:
+          type: string
+          minLength: 1
+          maxLength: 200
+        redirectUri:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        scope:
+          type: string
+          minLength: 1
+          maxLength: 200
+        resource:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        codeChallenge:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43,128}$'
+        decision:
+          type: string
+          enum: [approve, deny]
     ChangePasswordRequest:
       type: object
       additionalProperties: false
@@ -3649,6 +3985,12 @@ components:
                 showPhoto: true
                 contacts: []
               sections: []
+        connectedApps:
+          - id: 0b2f6c8e1a4d4e7f9c3b5a6d7e8f9a0b
+            clientName: Claude
+            redirectHost: claude.ai
+            scopes: ['resumes:read', 'resumes:write']
+            connectedAt: '2026-11-21T10:00:00Z'
 
     # ---------------------------------------------------------------- problems
     ProblemValidationFailed:
@@ -3744,6 +4086,31 @@ components:
           - location: body
             pointer: /height
             code: crop_not_square
+    ProblemOAuthRequestInvalid:
+      summary: Authorization request not valid for this server
+      value:
+        type: about:blank
+        title: Invalid authorization request
+        status: 400
+        code: oauth_request_invalid
+        traceId: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+    ConnectedAppListExample:
+      summary: One connected app
+      value:
+        items:
+          - id: 0b2f6c8e1a4d4e7f9c3b5a6d7e8f9a0b
+            clientName: Claude
+            redirectHost: claude.ai
+            scopes: ['resumes:read', 'resumes:write']
+            connectedAt: '2026-11-21T10:00:00Z'
+    OAuthConsentRequestExample:
+      summary: A client asking for read and write access
+      value:
+        clientId: 8f6f1c1e-3c55-4c63-9a0e-2f0d4c1b7a90
+        clientName: Claude
+        redirectHost: claude.ai
+        scopes: ['resumes:read', 'resumes:write']
+        resource: https://resumiser.example/mcp
     ProblemUnauthenticated:
       summary: Not signed in
       value:

@@ -44,6 +44,10 @@ public interface ISnapshotStore
   Task<(ResumeSnapshot Snapshot, bool Created)> InsertOrGetAsync(ResumeSnapshot snapshot, CancellationToken cancellationToken);
   Task<ResumeSnapshot?> FindAsync(Guid ownerId, Guid resumeId, Guid snapshotId, CancellationToken cancellationToken);
   Task<IReadOnlyList<ResumeSnapshot>> ListAsync(Guid ownerId, Guid resumeId, int take, ListPosition? after, CancellationToken cancellationToken);
+  /// <summary>MCP-01 (DD-MCP-10): whether the resume has a snapshot of <paramref name="reason"/> created at or after <paramref name="since"/>.</summary>
+  Task<bool> HasRecentAsync(Guid ownerId, Guid resumeId, string reason, DateTimeOffset since, CancellationToken cancellationToken);
+  /// <summary>MCP-01 (DD-MCP-33): gives an existing snapshot a new reason; the captured version is unchanged.</summary>
+  Task RelabelAsync(Guid ownerId, Guid resumeId, Guid snapshotId, string reason, CancellationToken cancellationToken);
   Task DeleteForResumeAsync(Guid ownerId, Guid resumeId, CancellationToken cancellationToken);
   Task DeleteForOwnerAsync(Guid ownerId, CancellationToken cancellationToken);
   /// <summary>ADR-039 §4 step 5: snapshots whose 30 days ended at <paramref name="now"/>, deleted explicitly rather than left to the TTL monitor.</summary>

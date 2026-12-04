@@ -39,6 +39,8 @@ const resume = (id: string, title: string, extra: Record<string, unknown> = {}) 
 type Call = { method: string; path: string; signal: AbortSignal | null; body: unknown };
 let calls: Call[] = [];
 let exportBody: unknown;
+// P15 (AC-P15-16, P13 review minor): when set, the API's exact bytes, which the archive must keep.
+let exportRaw: string | null = null;
 let failMasterFor: string | null = null;
 let failExport = false;
 let onFetch: ((path: string) => void) | null = null;
@@ -53,7 +55,7 @@ const exportPayload = () => ({
 });
 
 beforeEach(() => {
-  calls = []; writes.length = 0; failPdfFor = null; failMasterFor = null; failExport = false; onFetch = null;
+  calls = []; writes.length = 0; failPdfFor = null; failMasterFor = null; failExport = false; onFetch = null; exportRaw = null;
   exportBody = exportPayload();
   document.cookie = 'XSRF-TOKEN=synthetic-csrf';
   resetClientEvents();
@@ -64,7 +66,7 @@ beforeEach(() => {
     if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     if (url.pathname === '/api/v1/account/data-export') {
       if (failExport) return new Response(JSON.stringify({ type: 'about:blank', title: 'Unauthorized', status: 401, code: 'reauthentication_required', traceId: 't' }), { status: 401, headers: { 'Content-Type': 'application/problem+json' } });
-      return new Response(JSON.stringify(exportBody), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      return new Response(exportRaw ?? JSON.stringify(exportBody), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
     const photoPath = /^\/api\/v1\/resumes\/([^/]+)\/photo\/(master|rendition)$/.exec(url.pathname);
     if (photoPath) {
@@ -83,6 +85,8 @@ const events = () => calls.filter(call => call.path === '/api/v1/client-events')
 
 describe('the data archive (FR-ACC-04, ADR-039 §6)', () => {
   it('A01 holds the JSON as received, the manifest, and per resume the photo master, the PDF and the TXT', async () => {
+    // The API's bytes, compact, with a version beyond 2^53 that a parse and re-serialise would round.
+    exportRaw = JSON.stringify(exportPayload()).replace('"version":3', '"version":9007199254740993');
     const result = await buildArchive({ now: () => new Date(2026, 10, 12, 15, 0, 0) });
     expect(result.fileName).toBe('resumiser-data-2026-11-12.zip');
     const files = await entriesOf(result.blob);
@@ -91,7 +95,7 @@ describe('the data archive (FR-ACC-04, ADR-039 §6)', () => {
       `resumes/${ACTIVE}/Active-CV.pdf`, `resumes/${ACTIVE}/Active-CV.txt`, `resumes/${ACTIVE}/photo-master.jpg`,
       `resumes/${TRASHED}/Trashed-CV.pdf`, `resumes/${TRASHED}/Trashed-CV.txt`, `resumes/${TRASHED}/photo-master.png`,
     ]);
-    expect(JSON.parse(text(files.get('account-data.json')!))).toEqual(exportPayload());
+    expect(text(files.get('account-data.json')!)).toBe(exportRaw);
     expect(text(files.get(`resumes/${ACTIVE}/photo-master.jpg`)!)).toBe(`master-of-${ACTIVE}`);
     expect(text(files.get(`resumes/${TRASHED}/Trashed-CV.txt`)!)).toBe('TXT Trashed CV\n');
     // The PDF gets the rendition, as one-click export does, and the stored date (ADR-010 §7).

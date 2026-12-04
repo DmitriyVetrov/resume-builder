@@ -167,8 +167,17 @@ public sealed class MongoAccountStore : IAccountStore, IAccountTokenStore, ISess
     ["Attempts"] = x.Attempts,
     ["NextAttemptAt"] = x.NextAttemptAt is { } next ? new BsonDateTime(next.UtcDateTime) : BsonNull.Value
   };
+  /// <summary>
+  /// P15 (DD-P15-27): a body protected by a key this replica cannot use (revoked in an emergency rotation, runbook §5, or
+  /// a ring that is not this one) reads as null, so the dispatcher defers that message instead of failing the queue.
+  /// </summary>
+  private string? TryUnprotect(string body)
+  {
+    try { return outboxProtector.Unprotect(body); }
+    catch (System.Security.Cryptography.CryptographicException) { return null; }
+  }
   private AccountOutboxRecord DecodeOutbox(BsonDocument x) => new(Guid.Parse(x["_id"].AsString), Guid.Parse(x["AccountId"].AsString),
-    x["RecipientAddress"].AsString, x["Subject"].AsString, x["Body"].IsBsonNull ? null : outboxProtector.Unprotect(x["Body"].AsString),
+    x["RecipientAddress"].AsString, x["Subject"].AsString, x["Body"].IsBsonNull ? null : TryUnprotect(x["Body"].AsString),
     new DateTimeOffset(x["CreatedAt"].ToUniversalTime()), x["ClaimedUntil"].IsBsonNull ? null : new DateTimeOffset(x["ClaimedUntil"].ToUniversalTime()),
     x["SentAt"].IsBsonNull ? null : new DateTimeOffset(x["SentAt"].ToUniversalTime()),
     x.GetValue("Attempts", 0).ToInt32(),

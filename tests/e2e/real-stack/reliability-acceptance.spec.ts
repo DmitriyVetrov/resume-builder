@@ -1,6 +1,6 @@
 // P13 step 7: fault injection and the data archive against the real API, Mongo, Azurite and Mailpit (AC-P13-14, AC-P13-15, AC-P13-18).
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { crc32 } from 'node:zlib';
@@ -174,7 +174,10 @@ test('RS04 the archive in the dark scheme at 390 px against the real API: keyboa
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(await fits()).toBe(true);
   expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations.map(violation => violation.id)).toEqual([]);
-  await start.focus();
+  // P15 (AC-P15-16, P13 review minor): Tab from the section heading, not a programmatic focus of the button.
+  await page.locator('#data').focus();
+  await page.keyboard.press('Tab');
+  await expect(start).toBeFocused();
   await page.keyboard.press('Enter');
   await page.getByRole('dialog').getByLabel(/password/i).fill(PASSWORD);
   const downloaded = page.waitForEvent('download');

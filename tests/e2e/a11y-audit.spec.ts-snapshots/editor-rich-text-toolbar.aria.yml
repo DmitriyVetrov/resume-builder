@@ -1,0 +1,6 @@
+- toolbar "Text formatting":
+  - button "Bold"
+  - button "Italic"
+  - button "Underline"
+  - button "Bullet list"
+  - button "Link"

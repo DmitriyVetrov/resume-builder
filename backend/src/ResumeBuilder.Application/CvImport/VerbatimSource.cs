@@ -6,8 +6,9 @@ namespace ResumeBuilder.Application.CvImport;
 
 /// <summary>
 /// ADR-055 §5 and DD-IMP-07: whether a draft string, link or date comes from the source text. Both sides are
-/// normalised the same way (NFKC, one dash, straight quotes, single spaces, the three inline tags removed), and
-/// the source's line tags and line breaks are dropped, so a string may span wrapped lines.
+/// normalised the same way (the three inline tags removed, then the four entities the extraction escapes decoded
+/// once (IMP-02 DD-IMP2-02), NFKC, one dash, straight quotes, single spaces), and the source's line tags and line
+/// breaks are dropped, so a string may span wrapped lines.
 /// </summary>
 public sealed partial class VerbatimSource
 {
@@ -37,7 +38,7 @@ public sealed partial class VerbatimSource
   {
     ArgumentNullException.ThrowIfNull(source);
     var lines = LineTag().Replace(source, "");
-    foreach (Match match in Href().Matches(lines)) hrefs.Add(match.Groups[1].Value);
+    foreach (Match match in Href().Matches(lines)) hrefs.Add(Decode(match.Groups[1].Value));
     text = Normalize(lines);
     folded = text.ToLowerInvariant();
     foreach (Match match in Year().Matches(text)) years.Add(int.Parse(match.Value, CultureInfo.InvariantCulture));
@@ -51,11 +52,11 @@ public sealed partial class VerbatimSource
       if (MonthWords[index].Any(words.Contains)) months.Add(index + 1);
   }
 
-  /// <summary>The comparison form: NFKC, `-` for every dash, straight quotes, single spaces, no inline tags.</summary>
+  /// <summary>The comparison form: no inline tags, entities decoded once, NFKC, `-` for every dash, straight quotes, single spaces.</summary>
   public static string Normalize(string value)
   {
     ArgumentNullException.ThrowIfNull(value);
-    var composed = InlineTag().Replace(value, "").Normalize(NormalizationForm.FormKC);
+    var composed = Decode(InlineTag().Replace(value, "")).Normalize(NormalizationForm.FormKC);
     var builder = new StringBuilder(composed.Length);
     foreach (var c in composed)
       builder.Append(c switch
@@ -81,10 +82,23 @@ public sealed partial class VerbatimSource
   public bool HasHref(string url)
   {
     ArgumentNullException.ThrowIfNull(url);
-    if (hrefs.Contains(url)) return true;
-    var bare = Scheme().Replace(url.Trim(), "").TrimEnd('/');
+    var target = Decode(url);
+    if (hrefs.Contains(target)) return true;
+    var bare = Scheme().Replace(target.Trim(), "").TrimEnd('/');
     return bare.Length > 0 && folded.Contains(bare.ToLowerInvariant(), StringComparison.Ordinal);
   }
+
+  /// <summary>
+  /// The four entities the extraction writes (`&amp; &lt; &gt; &quot;`), decoded in one pass, so `&amp;lt;` stays the
+  /// literal `&lt;`. Applied after the tags are removed, so an escaped tag in the source never becomes markup.
+  /// </summary>
+  private static string Decode(string value) => Entity().Replace(value, match => match.Value switch
+  {
+    "&amp;" => "&",
+    "&lt;" => "<",
+    "&gt;" => ">",
+    _ => "\"",
+  });
 
   /// <summary>The year occurs as a standalone four-digit number; the month as a number next to a year or as a month word.</summary>
   public bool HasDate(int year, int? month) => years.Contains(year) && (month is null || months.Contains(month.Value));
@@ -95,6 +109,8 @@ public sealed partial class VerbatimSource
   private static partial Regex Href();
   [GeneratedRegex("</?(?:b|i|a)(?: href=\"[^\"]*\")?>", RegexOptions.CultureInvariant)]
   private static partial Regex InlineTag();
+  [GeneratedRegex("&(?:amp|lt|gt|quot);", RegexOptions.CultureInvariant)]
+  private static partial Regex Entity();
   [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
   private static partial Regex Spaces();
   [GeneratedRegex(@"(?<![\p{L}\p{N}])\d{4}(?![\p{L}\p{N}])", RegexOptions.CultureInvariant)]

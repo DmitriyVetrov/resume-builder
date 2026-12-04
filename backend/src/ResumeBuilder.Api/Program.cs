@@ -16,6 +16,8 @@ using ResumeBuilder.Api;
 using ResumeBuilder.Domain.Resumes;
 using ResumeBuilder.Infrastructure;
 using ResumeBuilder.Infrastructure.CvImport;
+using ResumeBuilder.Infrastructure.OAuth;
+using ResumeBuilder.Mcp;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -30,14 +32,36 @@ builder.Logging.AddFilter("ResumeBuilder.Infrastructure.AccountEmailDispatcher",
 builder.Logging.AddFilter("ResumeBuilder.Infrastructure.ScheduledJobWorker", LogLevel.Warning);
 builder.Logging.AddFilter("ResumeBuilder.Infrastructure.TrashExpiryJob", LogLevel.Warning);
 builder.Logging.AddFilter("ResumeBuilder.Infrastructure.RestoreReconciliation", LogLevel.Information);
+// MCP-01 (DD-MCP-14): the tool-call line and the cleanup count. The SDK and OpenIddict stay silent: their own logs may carry
+// request parameters, which are resume content, tokens or codes.
+builder.Logging.AddFilter("ResumeBuilder.Mcp", LogLevel.Information);
+builder.Logging.AddFilter("ResumeBuilder.Infrastructure.OAuth.OAuthClientCleanupJob", LogLevel.Information);
+builder.Logging.AddFilter("ModelContextProtocol", LogLevel.None);
+builder.Logging.AddFilter("OpenIddict", LogLevel.None);
 // ADR-038 §3: one byte over the largest body, so the endpoints answer 413 with a problem themselves.
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = ResumeLimits.MaxPhotoBodyBytes + 1);
 var connection = builder.Configuration["Mongo:ConnectionString"];
 if (string.IsNullOrWhiteSpace(connection) || !Uri.TryCreate(connection, UriKind.Absolute, out var uri) || uri.Scheme is not ("mongodb" or "mongodb+srv"))
   throw new InvalidOperationException("Mongo configuration is missing or invalid");
 var protection = builder.Services.AddDataProtection().SetApplicationName("ResumeBuilder").SetDefaultKeyLifetime(TimeSpan.FromDays(90));
-if (builder.Configuration["Accounts:DataProtection:KeyDirectory"] is { Length: > 0 } keyDirectory)
+// Runbook §5, DD-P15-06: in production the ring is one blob shared by every replica, wrapped by a Key Vault key through the
+// API's managed identity. A ring inside a container is lost on restart and differs per replica, so Production refuses it.
+if (builder.Configuration["Accounts:DataProtection:BlobContainer"] is { Length: > 0 } ringContainer)
+{
+  var ring = new Azure.Storage.Blobs.BlobServiceClient(BlobConnection(), new Azure.Storage.Blobs.BlobClientOptions(Azure.Storage.Blobs.BlobClientOptions.ServiceVersion.V2024_11_04))
+    .GetBlobContainerClient(ringContainer);
+  ring.CreateIfNotExists();
+  protection.PersistKeysToAzureBlobStorage(ring.GetBlobClient("keys.xml"));
+  if (builder.Configuration["Accounts:DataProtection:KeyVaultKeyId"] is { Length: > 0 } keyId)
+    protection.ProtectKeysWithAzureKeyVault(new Uri(keyId), new Azure.Identity.ManagedIdentityCredential(
+      Azure.Identity.ManagedIdentityId.FromUserAssignedClientId(builder.Configuration["Accounts:DataProtection:ManagedIdentityClientId"]
+        ?? throw new InvalidOperationException("Accounts:DataProtection:ManagedIdentityClientId is required with Accounts:DataProtection:KeyVaultKeyId"))));
+}
+else if (builder.Configuration["Accounts:DataProtection:KeyDirectory"] is { Length: > 0 } keyDirectory)
   protection.PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+else if (builder.Environment.IsProduction())
+  throw new InvalidOperationException("Production needs a persisted data-protection key ring: set Accounts:DataProtection:BlobContainer " +
+    "(with Accounts:DataProtection:KeyVaultKeyId) or Accounts:DataProtection:KeyDirectory.");
 var insecureTestCookies = !builder.Environment.IsProduction() && builder.Configuration.GetValue("Accounts:AllowInsecureCookies", false);
 builder.Services.AddAntiforgery(options =>
 {
@@ -120,6 +144,20 @@ AddJob("Accounts:DeletionWorker:Enabled", AccountPurgeJob.JobName, AccountPurgeJ
 AddJob("Resumes:LifecycleWorker:Enabled", ResumeLifecycleJob.JobName, ResumeLifecycleJob.JobPeriod, sp => new ResumeLifecycleJob(sp.GetRequiredService<IResumeLifecycle>()));
 AddJob("Resumes:TrashExpiryWorker:Enabled", TrashExpiryJob.JobName, TrashExpiryJob.JobPeriod, sp => sp.GetRequiredService<TrashExpiryJob>());
 if (builder.Configuration.GetValue("Accounts:EmailWorker:Enabled", true)) builder.Services.AddHostedService<AccountEmailWorker>();
+// MCP-01 (ADR-056, DD-MCP-25): the authorization server and the MCP adapter share the public base of the application.
+// DD-MCP-38: in Production the connector is on only with `Accounts:PublicBaseUrl`, its issuer and token audience.
+var publicBaseSetting = builder.Configuration["Accounts:PublicBaseUrl"] ?? (builder.Environment.IsDevelopment() ? "http://localhost:5173" : !builder.Environment.IsProduction() ? "http://localhost" : null);
+var connector = publicBaseSetting is not null;
+builder.Services.AddSingleton(new ResumeBuilder.Mcp.McpLimits());
+builder.Services.AddSingleton(new ResumeBuilder.Infrastructure.OAuth.OAuthLimits());
+if (connector)
+{
+  var publicBase = new Uri(publicBaseSetting!);
+  builder.Services.AddResumiserOAuth(connection, new ResumeBuilder.Infrastructure.OAuth.OAuthSettings(publicBase), builder.Environment.IsProduction());
+  builder.Services.AddResumiserMcp(new ResumeBuilder.Mcp.McpOptions(publicBase));
+}
+if (connector) AddJob("OAuth:CleanupWorker:Enabled", ResumeBuilder.Infrastructure.OAuth.OAuthClientCleanupJob.JobName, ResumeBuilder.Infrastructure.OAuth.OAuthClientCleanupJob.JobPeriod,
+  sp => sp.GetRequiredService<ResumeBuilder.Infrastructure.OAuth.OAuthClientCleanupJob>());
 builder.Services.AddSingleton<IReadinessProbe>(_ => new MongoReadiness(connection));
 builder.Services.AddTransient<IStartupFilter, ExceptionBoundaryFilter>();
 builder.Services.AddOpenApi(options => options.AddOperationTransformer((operation, _, _) =>
@@ -172,7 +210,9 @@ if (await OperationsCommand.TryRunAsync(app.Services, args, CancellationToken.No
 app.UseForwardedHeaders();
 if (app.Environment.IsProduction()) app.UseHsts();
 app.UseRateLimiter();
+if (connector) app.UseOAuthRateLimits();
 app.UseAuthentication();
+if (connector) app.UseMcpBearer();
 app.Use(async (context, next) =>
 {
   var start = Stopwatch.GetTimestamp();
@@ -198,6 +238,7 @@ app.MapAccountEndpoints();
 app.MapResumeEndpoints();
 app.MapClientEventEndpoints();
 app.MapImportEndpoints();
+if (connector) app.MapOAuthEndpoints();
 app.Run();
 return 0;
 
@@ -246,4 +287,8 @@ internal static class SafeLogs
   public static void CvImport(ILogger logger, string outcome, string tiers, long inputTokens, long outputTokens, double elapsedMs) => CvImportMessage(logger, "cv_import", outcome, tiers, inputTokens, outputTokens, elapsedMs, null);
   public static void Failure(ILogger logger, string eventName, string code, string traceId, string route, int status) => FailureMessage(logger, eventName, code, traceId, route, status, null);
   public static void Complete(ILogger logger, string eventName, string code, string traceId, string route, int status, double elapsed) => CompleteMessage(logger, eventName, code, traceId, route, status, elapsed, null);
+  private static readonly Action<ILogger, string, string, string, string, string, string, Exception?> AuditMessage =
+      LoggerMessage.Define<string, string, string, string, string, string>(LogLevel.Information, new EventId(5), "security_audit {Action} {Outcome} {AccountId} {TraceId} {ClientIp} {At}");
+  /// <summary>T-RE-01 (DD-P15-05): who did which security action, when and from where. IDs and an address only, never the e-mail, a password or a token.</summary>
+  public static void Audit(ILogger logger, string action, string outcome, string accountId, string traceId, string clientIp, string at) => AuditMessage(logger, action, outcome, accountId, traceId, clientIp, at, null);
 }

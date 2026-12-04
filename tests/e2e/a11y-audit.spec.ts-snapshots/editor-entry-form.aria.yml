@@ -1,0 +1,25 @@
+- region "Edit":
+  - tabpanel "Edit":
+    - heading "Edit" [level=2]
+    - heading "Experience" [level=2]:
+      - textbox "Section title":
+        - /placeholder: Untitled section
+    - text: Section type
+    - combobox "Section type"
+    - text: List columns
+    - combobox "List columns": Template default
+    - region "Entries":
+      - heading "Entries" [level=3]
+      - list:
+        - listitem:
+          - 'button "Edit entry 1: First job · Org"'
+          - button "Move up entry 1" [disabled]
+          - button "Move down entry 1"
+          - button "Delete entry 1"
+        - listitem:
+          - 'button "Edit entry 2: Second job · Org"'
+          - button "Move up entry 2"
+          - button "Move down entry 2" [disabled]
+          - button "Delete entry 2"
+      - button "Add entry"
+    - group: Customize field names

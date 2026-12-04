@@ -10,7 +10,8 @@ const CHOICES = [['light', 'Light', SunIcon], ['dark', 'Dark', MoonIcon], ['syst
 export function ThemeSwitch() {
   const preference = useSyncExternalStore(subscribeTheme, getThemePreference);
   const Icon = CHOICES.find(([value]) => value === preference)![2];
-  return <DropdownMenu>
+  // P14 AX02: non-modal, so Radix does not aria-hide #root (axe aria-hidden-focus) while the menu is open.
+  return <DropdownMenu modal={false}>
     <DropdownMenuTrigger asChild>
       <Button variant="ghost" size="icon-lg" className="ml-auto size-11" aria-label="Theme" title="Theme"><Icon aria-hidden="true" /></Button>
     </DropdownMenuTrigger>

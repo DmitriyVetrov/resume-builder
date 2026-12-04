@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { document as seedDocument, EditorApi, RESUME_ID, run } from './editor-fixture';
 import { choose } from './select';
 

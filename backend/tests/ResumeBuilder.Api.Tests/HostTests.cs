@@ -166,6 +166,8 @@ public sealed class HostTests
       info.Environment.Remove("Mongo__ConnectionString");
       if (mongo is not null) info.Environment["Mongo__ConnectionString"] = mongo;
       if (trustedProxy is not null) info.Environment["ReverseProxy__TrustedProxies__0"] = trustedProxy;
+      // P15 (DD-P15-06, DD-P15-23): the host runs as Production, which refuses to start without a persisted key ring.
+      info.Environment["Accounts__DataProtection__KeyDirectory"] = Directory.CreateTempSubdirectory("p04-host-keys-").FullName;
       return Process.Start(info)!;
     }
     public static async Task<Host> Start(string mongo, string? trustedProxy = null)

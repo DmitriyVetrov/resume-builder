@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { choose } from '../select';
 
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -74,7 +74,10 @@ test('R01 typed and formatted content is stored as the contract AST and survives
   await expect(text(page).locator('strong')).toHaveText('Bold part');
   await expect(text(page).locator('strong')).toHaveCSS('font-weight', '700');
   await expect(page.getByRole('region', { name: 'Preview' }).locator('[data-role="body"]', { hasText: 'Bold part' })).toHaveCSS('font-family', /bold/);
-  await expect(page.getByTestId('save-status').locator('.status-dot')).toHaveCSS('background-color', 'rgb(15, 106, 91)');
+  // The Saved dot carries the theme's `--color-ok` (a tweakcn token since UI-01, ADR-053), resolved in this page.
+  const ok = await page.evaluate(() => { const probe = document.createElement('i'); probe.style.background = 'var(--color-ok)'; document.body.append(probe); const value = getComputedStyle(probe).backgroundColor; probe.remove(); return value; });
+  expect(ok).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(page.getByTestId('save-status').locator('.status-dot')).toHaveCSS('background-color', ok);
   await text(page).click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.press('ControlOrMeta+k');
@@ -178,7 +181,9 @@ test('R05 version history lists a real snapshot and restores it', async ({ page 
   await saved(page);
 });
 
-test('R06 the server refusing a body shows where, keeps the edits and recovers', async ({ page }) => {
+test('R06 the server refusing a body shows where, keeps the edits and recovers', async ({ page, contractGuard }) => {
+  // The over-limit run is sent on purpose: the server's refusal is what this test checks (R-12, DD-P14-19).
+  contractGuard.ignore(/^replaceResumeDocument request: \/sections\/0\/content\/body\/0\/inlines\/0[ /]/);
   await signIn(page);
   const id = await createResume(page);
   await row(page, 'Professional Summary').click();
@@ -204,7 +209,7 @@ test('R06 the server refusing a body shows where, keeps the edits and recovers',
   expect((await stored(page, id)).version).toBe(1);
 });
 
-test('R07 axe on the real workspace, every section type and the design views', async ({ page }) => {
+test('R07 axe on the real workspace, every section type and the design views', async ({ page, browserName }) => {
   await signIn(page);
   await createResume(page);
   const started = Date.now();
@@ -228,13 +233,15 @@ test('R07 axe on the real workspace, every section type and the design views', a
   await page.setViewportSize({ width: 1024, height: 768 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await shot(page, 'entry-form', 1024, 768);
-  // 200% zoom of a 1280 px window: 640 CSS px at device scale 2.
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 450, deviceScaleFactor: 2, mobile: false });
+  // 200% zoom of a 1280 px window: 640 CSS px at device scale 2. Firefox and WebKit have no CDP; layout depends on
+  // the CSS width only, so they get a 640 × 450 viewport (DD-P14-03).
+  const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+  if (cdp) await cdp.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 450, deviceScaleFactor: 2, mobile: false });
+  else await page.setViewportSize({ width: 640, height: 450 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await expect(page.getByRole('tablist', { name: 'Editor panels' })).toBeVisible();
   await expect(title(page)).toBeVisible();
-  await cdp.send('Emulation.clearDeviceMetricsOverride');
+  if (cdp) await cdp.send('Emulation.clearDeviceMetricsOverride');
 });
 
 const titles = (resume: { document: { sections: { title: string }[] } }) => resume.document.sections.map(section => section.title);
@@ -335,9 +342,9 @@ test('R08 structure, header and forms: every edit reaches the stored document in
   await expect(edit.getByRole('heading', { level: 2, name: 'Education' })).toBeVisible();
 });
 
-test('R09 fifty undo steps, leave warning, and local data at sign-out on the real session', async ({ page }) => {
+test('R09 fifty undo steps, leave warning, and local data at sign-out on the real session', async ({ page, baseURL }) => {
   const external: string[] = [];
-  page.on('request', request => { if (!request.url().startsWith('http://localhost:4190')) external.push(request.url()); });
+  page.on('request', request => { if (new URL(request.url()).origin !== new URL(baseURL!).origin) external.push(request.url()); });
   const logged: string[] = [];
   page.on('console', message => logged.push(message.text()));
   await signIn(page);

@@ -1,0 +1,89 @@
+test_backend_lock_and_frontend_typescript_policy (test_static_policy.StaticPolicy.test_backend_lock_and_frontend_typescript_policy) ... ok
+test_ci_telemetry_and_upload_policy (test_static_policy.StaticPolicy.test_ci_telemetry_and_upload_policy) ... ok
+test_compose_negative_mutations (test_static_policy.StaticPolicy.test_compose_negative_mutations) ... ok
+test_compose_structure_and_safety (test_static_policy.StaticPolicy.test_compose_structure_and_safety) ... ok
+test_docs_and_adrs (test_static_policy.StaticPolicy.test_docs_and_adrs) ... ok
+test_environment_and_ignore_rules (test_static_policy.StaticPolicy.test_environment_and_ignore_rules) ... ok
+test_environment_negative_mutations (test_static_policy.StaticPolicy.test_environment_negative_mutations) ... ok
+test_generated_paths_are_ignored (test_static_policy.StaticPolicy.test_generated_paths_are_ignored) ... ok
+test_images_lock_and_playwright_version (test_static_policy.StaticPolicy.test_images_lock_and_playwright_version) ... ok
+test_manifest_and_tooling_policy (test_static_policy.StaticPolicy.test_manifest_and_tooling_policy) ... ok
+test_playwright_harness_policy (test_static_policy.StaticPolicy.test_playwright_harness_policy) ... ok
+test_rejected_test_framework_is_detectable (test_static_policy.StaticPolicy.test_rejected_test_framework_is_detectable) ... ok
+test_scripts_and_manifests (test_static_policy.StaticPolicy.test_scripts_and_manifests) ... ok
+test_web_compose_profile_and_base_pins (test_static_policy.StaticPolicy.test_web_compose_profile_and_base_pins) ... ok
+test_workflow_negative (test_static_policy.StaticPolicy.test_workflow_negative) ... ok
+test_workflow_policy (test_static_policy.StaticPolicy.test_workflow_policy) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.194s
+
+OK
+[90m6:28PM[0m [32mINF[0m [1mscanned ~22393729 bytes (22.39 MB) in 3.59s[0m
+[90m6:28PM[0m [32mINF[0m [1mno leaks found[0m
+[90m6:28PM[0m [32mINF[0m [1m377 commits scanned.[0m
+[90m6:28PM[0m [32mINF[0m [1mscanned ~9769071 bytes (9.77 MB) in 2.84s[0m
+[90m6:28PM[0m [32mINF[0m [1mno leaks found[0m
+Starting filesystem walk for root: /
+Scanned /work/tests/contract/package-lock.json file and found 239 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 9.175503ms elapsed, 9.175724ms wall time
+GHSA-qxc2-j82w-r537 and 1 alias have been filtered out because: @faker-js/faker 5.5.3, pinned by postman-collection (latest 5.3.1) under @stoplight/prism-cli, dev-only contract mock, not shipped. The fix (10.5.0) removes the faker API postman-collection calls, which breaks prism; prism reads only our own contract, never a Postman collection, so helpers.fake never sees untrusted input. Owner: Test Engineer; re-check at expiry for a postman-collection or prism release on a fixed faker.
+Filtered 1 vulnerability from output
+/work/osv-scanner.toml has unused ignores:
+ - GHSA-qxc2-j82w-r537
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/frontend/package-lock.json file and found 639 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 15.231589ms elapsed, 15.231764ms wall time
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/tests/e2e/package-lock.json file and found 14 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 1.469324ms elapsed, 1.469447ms wall time
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/tests/rendering/package-lock.json file and found 32 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 2.062854ms elapsed, 2.06299ms wall time
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/backend/src/ResumeBuilder.Api/packages.lock.json file and found 56 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 807.72µs elapsed, 807.843µs wall time
+Filtered 4 local/unscannable package/s from the scan.
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/backend/src/ResumeBuilder.Application/packages.lock.json file and found 1 package
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 240.748µs elapsed, 240.835µs wall time
+Filtered 1 local/unscannable package/s from the scan.
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/backend/src/ResumeBuilder.Domain/packages.lock.json file and found 0 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 284.318µs elapsed, 284.431µs wall time
+No package sources found
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/backend/src/ResumeBuilder.Infrastructure/packages.lock.json file and found 41 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 499.244µs elapsed, 499.353µs wall time
+Filtered 2 local/unscannable package/s from the scan.
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/backend/src/ResumeBuilder.Mcp/packages.lock.json file and found 6 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 155.235µs elapsed, 155.321µs wall time
+Filtered 2 local/unscannable package/s from the scan.
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/backend/tests/ResumeBuilder.Api.Tests/packages.lock.json file and found 124 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 1.228598ms elapsed, 1.228729ms wall time
+Filtered 5 local/unscannable package/s from the scan.
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/backend/tests/ResumeBuilder.Architecture.Tests/packages.lock.json file and found 22 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 422.155µs elapsed, 422.292µs wall time
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/backend/tests/ResumeBuilder.Mcp.Tests/packages.lock.json file and found 42 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 700.401µs elapsed, 700.535µs wall time
+Filtered 3 local/unscannable package/s from the scan.
+No issues found
+Starting filesystem walk for root: /
+Scanned /work/backend/tests/ResumeBuilder.Toolchain.Tests/packages.lock.json file and found 37 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 776.223µs elapsed, 776.31µs wall time
+No issues found

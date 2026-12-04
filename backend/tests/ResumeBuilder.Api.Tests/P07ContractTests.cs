@@ -9,7 +9,7 @@ namespace ResumeBuilder.Api.Tests;
 /// <summary>The host's route inventory against the frozen contract (AC-P07-14).</summary>
 public sealed class P07ContractTests
 {
-  private static readonly string[] ImplementedPhases = ["P04", "P06", "P07", "P11", "IMP-01"];
+  private static readonly string[] ImplementedPhases = ["P04", "P06", "P07", "P11", "IMP-01", "MCP-01"];
 
   [Fact]
   public void K01HostInventoryEqualsTheContractsImplementedOperationsWithTheirStatuses()
@@ -19,7 +19,7 @@ public sealed class P07ContractTests
       foreach (var entry in path.Value!.AsObject())
         if (entry.Value is JsonObject operation && ImplementedPhases.Contains(operation["x-phase"]?.ToString()))
           expected[$"{entry.Key.ToUpperInvariant()} /api/v1{path.Key}"] = string.Join(',', operation["responses"]!.AsObject().Select(response => response.Key).Order(StringComparer.Ordinal));
-    Assert.Equal(31, expected.Count);
+    Assert.Equal(35, expected.Count);
 
     using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.UseSetting("Mongo:ConnectionString", "mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=500"));
     using var client = factory.CreateClient();

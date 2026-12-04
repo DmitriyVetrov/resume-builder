@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "prefix": {
+      "value": "<3-11 lowercase letters, e.g. resumiser>"
+    },
+    "customDomain": {
+      "value": "<public domain, e.g. cv.example.org>"
+    },
+    "alertEmail": {
+      "value": "<who receives the alerts>"
+    },
+    "senderDomain": {
+      "value": "<verified ACS sender domain, e.g. mail.example.org>"
+    },
+    "smtpUsername": {
+      "value": "<ACS SMTP user name: resource.entraAppId.tenantId>"
+    },
+    "apiImage": {
+      "value": "<set by scripts/release/deploy.sh: registry/resumiser-api@sha256:...>"
+    },
+    "webImage": {
+      "value": "<set by scripts/release/deploy.sh: registry/resumiser-web@sha256:...>"
+    },
+    "release": {
+      "value": "<set by scripts/release/deploy.sh: the 40-character git SHA of both images>"
+    }
+  }
+}

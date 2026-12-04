@@ -5,6 +5,7 @@ import { Badge, Button, Dialog, LoadingSkeleton, PasswordField, Progress, Status
 import { localDataSummary, removeLocalData } from '../../entities/resume/local-data';
 import { saveFile } from '../export/download';
 import { buildArchive, failedPdfs, type ArchiveProgress } from './archive';
+import { ConnectedApps } from './ConnectedApps';
 import { useFormValidation, useSubmission } from './forms';
 import { useSession } from './session';
 
@@ -20,7 +21,7 @@ function archiveMessage(fileName: string, failed: number) {
 export function Account() {
   const navigate = useNavigate();
   const location = useLocation();
-  const activeSection = ['#security', '#data'].includes(location.hash) ? location.hash.slice(1) : 'profile';
+  const activeSection = ['#security', '#data', '#apps'].includes(location.hash) ? location.hash.slice(1) : 'profile';
   const finalCancel = useRef<HTMLButtonElement>(null);
   const { session, loading, error: sessionError, refresh, clear, retry } = useSession();
   const submission = useSubmission();
@@ -167,7 +168,7 @@ export function Account() {
       <Link to="/login?returnTo=/account">Log in</Link>
     </Surface> : <div className="settings-layout">
       <nav aria-label="Account settings" className="settings-nav">
-        <ul>{[['profile', 'Profile'], ['security', 'Security'], ['data', 'Your data']].map(([id, label]) =>
+        <ul>{[['profile', 'Profile'], ['security', 'Security'], ['data', 'Your data'], ['apps', 'Connected apps']].map(([id, label]) =>
           <li key={id}><a href={`#${id}`} aria-current={activeSection === id ? 'location' : undefined}>{label}</a></li>
         )}</ul>
       </nav>
@@ -183,6 +184,9 @@ export function Account() {
           <h2 id="security" tabIndex={-1}>Security</h2>
           <p>Confirm your current password before choosing a new one.</p>
           <Button variant="secondary" onClick={() => open('password')}>Change password</Button>
+        </Surface>
+        <Surface>
+          <ConnectedApps />
         </Surface>
         <Surface>
           <h2 id="data" tabIndex={-1}>Your data</h2>

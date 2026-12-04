@@ -74,3 +74,14 @@ Environment: Debian 13, Node 22, frontend `vitest` 4.1.12; commands from `fronte
 | `npm run build --prefix frontend`; then in `tests/e2e/`: `npx playwright test import.spec.ts --project=chromium` | 0, 0 | I-01…I-04 passed (I-04's axe check now covers a basic review with an entries section). |
 
 Not run for this change: E2E on firefox and webkit, backend (no backend file changed), external review delta.
+
+## AC-IMP-08 run and the `.mjs` fix — 2026-11-21
+
+| Command | Exit | Result |
+|---|---|---|
+| Live import in Chromium against the real stack (Production, owner's key) | — | First attempt: "This file could not be read"; console: the module script `pdf.worker.min-*.mjs` was served as `application/octet-stream`. |
+| `bash docs/blueprint/changes/IMP-01-cv-import/web-image-check.sh` (red) | 1 | `FAIL: pdf.worker.min-B5Yc7dP4.mjs is not served as JavaScript` (`Content-Type: application/octet-stream`, `nosniff`). |
+| `npx vitest run src/app/module-types.test.ts` (red) | 1 | M-01, M-02 failed. |
+| the same three (green) | 0 | `PASS worker module …`; 2/2; `docs/phases/P13/tests/web-image-check.sh` still `PASS web image headers`. |
+| Live import after the fix | — | 200 in 31.7 s and 29.3 s, escalated to Sonnet, resume created and opened. Field tally and FAIL in `qa-report.md`. |
+

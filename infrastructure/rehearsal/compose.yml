@@ -1,0 +1,80 @@
+# P15 rehearsal stack (DD-P15-14, ADR-057 §8): the release images in Production behind an ingress that does what the
+# Container Apps environment does in production: TLS, HTTP -> HTTPS, ADR-033's path routing, two API replicas.
+# Driven by scripts/release/rehearse.sh, which sets every ${...} below (images from infrastructure/images.lock, a
+# throwaway certificate, a random Azurite key). Loopback ports only. Never used for anything but the rehearsal.
+name: resumiser-rehearsal
+x-api: &api
+  image: ${API_IMAGE:?}
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  depends_on:
+    mongo: { condition: service_healthy }
+    azurite: { condition: service_healthy }
+    mailpit: { condition: service_healthy }
+  # Written by rehearse.sh: Production, Mongo, the Azurite account, Mailpit, https://localhost:4443, the ring in Blob
+  # (dataprotection, shared by both replicas, DD-P15-06) and the ingress as the only trusted proxy (runbook §7).
+  # The one-off reconcile-restore run reads the same file.
+  env_file: ${API_ENV_FILE:?}
+services:
+  mongo:
+    image: ${MONGO_IMAGE:?}
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    networks: { rehearsal: { ipv4_address: 10.213.0.2 } }
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval 'try { rs.status().myState === 1 } catch (e) { rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongo:27017"}]}); false }' | grep true
+      interval: 3s
+      retries: 40
+  azurite:
+    image: ${AZURITE_IMAGE:?}
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--disableTelemetry", "--skipApiVersionCheck"]
+    environment:
+      AZURITE_ACCOUNTS: rehearsal:${AZURITE_KEY:?}
+    ports: ["127.0.0.1:${REHEARSAL_BLOB_PORT:-20000}:10000"]
+    networks: { rehearsal: { ipv4_address: 10.213.0.3 } }
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(10000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 3s
+      retries: 30
+  mailpit:
+    image: ${MAILPIT_IMAGE:?}
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports: ["127.0.0.1:${REHEARSAL_MAIL_PORT:-18025}:8025"]
+    networks: { rehearsal: { ipv4_address: 10.213.0.4 } }
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      retries: 30
+  api-1:
+    <<: *api
+    networks: { rehearsal: { ipv4_address: 10.213.0.21 } }
+  api-2:
+    <<: *api
+    networks: { rehearsal: { ipv4_address: 10.213.0.22 } }
+  web:
+    image: ${WEB_IMAGE:?}
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    networks: { rehearsal: { ipv4_address: 10.213.0.30 } }
+  ingress:
+    image: ${NGINX_IMAGE:?}
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    volumes:
+      - ./ingress.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${TLS_DIR:?}:/tls:ro
+    ports: ["127.0.0.1:4443:8443", "127.0.0.1:4480:8080"]
+    networks: { rehearsal: { ipv4_address: 10.213.0.10 } }
+networks:
+  rehearsal:
+    ipam:
+      config: [{ subnet: 10.213.0.0/24 }]

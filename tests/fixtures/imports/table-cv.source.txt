@@ -1,0 +1,67 @@
+[M 9] morgan.avery@example.com
+[M b 24] Morgan Avery
+[M 9] +1 555 010 0200
+[M 9] Springfield, Freedonia
+[M b 12] Site Reliability Engineer | Platform
+[M] <a href="https://example.com/in/morgan-avery">LinkedIn</a>
+[M b 11] SUMMARY
+[M] Site reliability engineer with ten years of keeping shared platforms boring: clusters, delivery pipelines and the alerting that wakes the right person. Moves teams from hand-built servers to self-service platforms without a freeze, and writes the runbooks that let the next engineer sleep through the night.
+[M b 11] TECHNICAL SKILLS
+[M li] <b>Languages</b>: Go, Python, Bash
+[M li] <b>Cloud</b> (public): Northwind Cloud, Contoso Cloud, object storage, managed queues
+[M li] <b>Observability</b>: metrics, tracing, log pipelines, alert routing, on-call rotations and runbooks
+[M li] <b>Containers</b>: Kubernetes, Helm, Kustomize, container image builds
+[M li] <b>Delivery</b>: GitOps, canary releases
+[M li] <b>Data</b> (ops): Postgres, Redis, Kafka, backups and restore drills
+[M li] <b>Security</b>: secrets rotation, image signing, SBOM checks
+[M li] <b>Other</b>: Terraform, Ansible
+[M b 11] EXPERIENCE
+[M b 10.5] Northwind Labs
+[M] Springfield, Freedonia (Remote)
+[M] Mar 2023 - Present
+[M b 10.5] Staff Site Reliability Engineer
+[M li] Moved forty services from hand-built virtual machines to a shared cluster with per-team namespaces and quotas
+[M li] Cut the median deploy time from forty minutes to six by caching builds
+[M li] Wrote the incident review template every team now uses
+[M] <b>Stack</b>: Kubernetes, Terraform, Go, Postgres, Grafana, Northwind Cloud load balancers, managed queues and object storage
+[M b 10.5] Acme &amp; Sons, North Branch
+[M] Shelbyville
+[M] Jan 2020 - Feb 2023
+[M b 10.5] Build &amp; Release Engineer
+[M li] Replaced nightly release trains with trunk-based delivery and feature flags across six product teams
+[M li] Kept the artifact registry within its storage budget by pruning stale images
+[M] <b>Stack</b>: Jenkins, GitLab CI, Bash, Python, Artifactory
+[M b 10.5] Initech
+[M] Capital City
+[M] (Hybrid)
+[M] May 2018 - Dec 2019
+[M b 10.5] Platform Engineer
+[M li] Built the self-service portal that creates a repository, a pipeline and a staging environment in one step
+[M li] Ran the on-call rotation for the shared platform
+[M li] Automated certificate renewal for two hundred internal hosts
+[M li] Documented the recovery drill for the primary database
+[M] <b>Stack</b>: Ansible, Terraform, Postgres, HAProxy
+[M b 10.5] Globex Systems
+[M] Ogdenville
+[M] Jun 2016 - Apr 2018
+[M b 10.5] Systems Engineer
+[M li] Consolidated three monitoring stacks into one with shared dashboards and alert rules for every service
+[M li] Migrated the mail relay to a managed service
+[M li] Scripted the quarterly access review
+[M] <b>Stack</b>: Nagios, Prometheus, Bash, Debian
+[M b 10.5] Vandelay Industries
+[M] Springfield, Freedonia (On-Site)
+[M] Feb 2014 - May 2016
+[M b 10.5] Junior Operations Engineer
+[M li] Kept the build farm running for the import and export desktop applications across two offices and a warehouse
+[M li] Wrote the first backup verification job
+[M] <b>Stack</b>: Windows Server, PowerShell, Bacula
+[M b 11] EDUCATION
+[M b 10.5] Springfield University
+[M] Springfield
+[M] Sep 2010 - Jun 2014
+[M b 10.5] B.Sc. in Computer Science
+[M] Faculty of Applied Computing https://example.com/thesis
+[M] Thesis: Scheduling batch jobs on shared clusters
+[M b 11] LANGUAGES
+[M] <b>English</b> - Native | <b>Spanish</b> - Fluent, worked two years in Ogdenville with a Spanish-speaking support team | <b>Freedonian</b> &amp; <b>Latin</b> - Reading

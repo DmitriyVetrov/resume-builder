@@ -1,7 +1,7 @@
 import { ENGINE_VERSION } from '../../entities/layout/version';
 import { exportFileName } from '../../entities/resume/export-name';
 import { resolveDesign } from '../../entities/template';
-import { apiRequest, type AccountDataExport } from '../../shared/api/client';
+import { apiText, type AccountDataExport } from '../../shared/api/client';
 import { reportClientEvent } from '../../shared/api/client-events';
 import { createZip, type ZipEntry } from '../../shared/lib/zip';
 import { masterUrl, renditionUrl, type PhotoInfo } from '../editor/api';
@@ -98,10 +98,12 @@ async function filesOf(resume: Resume, signal: AbortSignal | undefined): Promise
  * moves and a cancel stops between any two requests. Only the JSON read can fail the whole archive.
  */
 export async function buildArchive({ signal, onProgress, now = () => new Date() }: ArchiveOptions = {}): Promise<ArchiveResult> {
-  const data = await apiRequest('/account/data-export', signal ? { signal } : {}) as AccountDataExport;
+  // The API's bytes go into the archive as they came (P15, P13 review): parsing is only for reading the resumes.
+  const json = await apiText('/account/data-export', signal ? { signal } : {});
+  const data = JSON.parse(json) as AccountDataExport;
   signal?.throwIfAborted();
   const total = data.resumes.length;
-  const files: ZipEntry[] = [{ name: 'account-data.json', data: encoder.encode(JSON.stringify(data, null, 2)) }];
+  const files: ZipEntry[] = [{ name: 'account-data.json', data: encoder.encode(json) }];
   const resumes: ArchiveManifestResume[] = [];
   onProgress?.({ done: 0, total });
   for (const [index, resume] of data.resumes.entries()) {

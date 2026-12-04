@@ -1,0 +1,59 @@
+# INF-04 Test results
+
+Environment as INF-03: Debian 13, Terraform 1.15.8, Python 3.13, Docker 29.6.1; mocked providers and stub binaries only.
+
+## Red — 2026-12-04
+
+The amended and new rules (`plan.md`) against `main` at `6a458d5`.
+
+| Command | Exit | Result |
+|---|---|---|
+| `python3 -B -m unittest -k td00 -k td07 -k td10 -k td15 -k td17 -k td22 -k td23 -k td24 -k td25 test_terraform_demo` (in `tests/infrastructure`) | 1 | 9 tests, **15 failures, all assertions**, no error. TD-00: no active `backend "azurerm"` block. TD-07: `backend.hcl` and `terraform.tfvars.json` not ignored. TD-15: no "## GitHub Actions" section. TD-22: `ARTIFACT_MISSING .github/workflows/demo.yml`. TD-23 (8 cases) and TD-25: `scripts/demo/ci.sh` and `bootstrap.sh` do not exist. TD-24: without `backend.hcl`, `up.sh` does not stop at the preflight. TD-10 and TD-17 (amended harness: a `backend.hcl` by default, no backend block in the real-Terraform world) pass. |
+
+Harness changes, test-side only: `StubWorld` writes a `backend.hcl` unless `backend=False`; the real-Terraform world strips the backend block from its copy of `versions.tf` (the backend would reach Azure); the stubs answer the new `az`, `gh` and OIDC calls and log `ARM_USE_OIDC` at `init`. TD-00's old rule (a commented backend block) is replaced by the INF-04 rule.
+
+## Green — 2026-12-04
+
+| Command | Exit | Result |
+|---|---|---|
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (the INF-01 suite) | 0 | **26 tests, OK** (164 s); `Blueprint structure OK`. TD-09: shellcheck clean for `bootstrap.sh` and `ci.sh`; TD-22: actionlint clean for `demo.yml`. |
+| `terraform -chdir=infrastructure/terraform test -no-color` | 0 | `Success! 29 passed, 0 failed.` |
+| `terraform -chdir=infrastructure/terraform validate` (after `init -backend=false`) | 0 | `Success! The configuration is valid.` |
+| `python3 -B -m unittest test_release_policy test_static_policy test_scanners` (in `tests/infrastructure`) | 0 | 40 tests OK: `ci.yml` and `deploy.yml` policies unchanged. |
+
+One harness fix at green, inside this change: two new `az` stub answers (`ad app list`, `ad sp list`) returned exit 1 when the
+object did not exist (`[[ … ]] && echo`), which a real `az` does not; they now use `if`.
+
+## R1 fixes, red — 2026-12-04 (review R1, DD-INF4-09 to DD-INF4-13)
+
+| Command | Exit | Result |
+|---|---|---|
+| `python3 -B -m unittest -k td01 -k td02 -k td03 -k td09 -k td22 -k td23 -k td25 -k td26 test_terraform_demo` | 1 | 8 tests, **12 failures, all assertions** after one harness error was turned into an assertion (TD-25 read `owners.auto.tfvars.json` before asserting it exists). TD-01: `inputs__entra_owner_invalid` (no such variable). TD-02 `check_email_acs`: the SMTP application is owned by the caller only. TD-09: `bootstrap.sh` and `ci.sh` are `100644`. TD-22: `DEMO_TFVARS_JSON` is a plain variable. TD-23 (6 cases): no `::add-mask::` before the first output. TD-25: `gh variable set DEMO_TFVARS_JSON`. TD-26: `read_inputs` fails with the backend block present and no backend initialised (finding 1 reproduced with real Terraform). |
+
+Harness fix in the same step: the new `storage account show` stub answer sat below the generic `account show` one and never
+matched, so the state account's ID came back as the subscription ID; it now comes first, and TD-25 asserts the blob
+role's scope. TD-25 now also feeds an alert e-mail into the inputs, so "not on a command line" is meaningful.
+
+## R1 fixes, green — 2026-12-04
+
+| Command | Exit | Result |
+|---|---|---|
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` | 0 | **27 tests, OK** (138 s); `Blueprint structure OK`; release and static workflow policies 16 + 16 tests OK. |
+| `terraform -chdir=infrastructure/terraform test -no-color` | 0 | `Success! 30 passed, 0 failed.` (+ `entra_owner_invalid`) |
+| `python3 -B -m unittest test_scanners` (in `tests/infrastructure`) | 0 | OK |
+
+Two expectations of this change's own R1-red tests changed at green: TD-25 expected `init -backend=false` from
+`bootstrap.sh`, which DD-INF4-09 removes (it now asserts no `-backend=false` and no `console` in the module folder);
+and its blob-role count also counted the `role assignment list` lines (it now counts only `create` lines).
+
+## D1 fix, red — 2026-12-04 (review D1, DD-INF4-14)
+
+| Command | Exit | Result |
+|---|---|---|
+| `python3 -B -m unittest -k td25 test_terraform_demo` | 1 | **1 failure, assertion:** no Graph owner grant for the existing SMTP service principal. The stub now answers `-o tsv` with one ID per line, as the real CLI does (it printed both on one line, which hid the defect), and `-o json` with an object; a new case makes the service principal lookup fail. |
+
+## D1 fix, green — 2026-12-04
+
+| Command | Exit | Result |
+|---|---|---|
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` | 0 | **27 tests, OK** (137 s); `Blueprint structure OK`; 16 + 16 workflow policy tests OK. |

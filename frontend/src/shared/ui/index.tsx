@@ -99,7 +99,7 @@ export function PasswordField({ label = 'Password', id, error, help, ...props }:
     <Label htmlFor={id} className="mb-2">{label}</Label>
     <div className="relative">
       <Input {...props} id={id} type={shown ? 'text' : 'password'} className={cn(CONTROL, 'pr-20')} aria-invalid={!!error} aria-describedby={describedBy(id, error, help, props['aria-describedby'])} />
-      <ButtonBase type="button" variant="ghost" size="sm" className="absolute top-1/2 right-1 h-7 -translate-y-1/2 px-2 text-accent-foreground max-lg:h-9"
+      <ButtonBase type="button" variant="ghost" size="sm" className="absolute top-1/2 right-1 h-7 -translate-y-1/2 px-2 text-accent-foreground max-lg:right-0 max-lg:h-[44px]"
         aria-label={shown ? 'Hide characters' : 'Show characters'} aria-controls={id} aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</ButtonBase>
     </div>
     <FieldFoot id={id} error={error} help={help} />

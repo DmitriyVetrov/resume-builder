@@ -1,6 +1,6 @@
 // P12 step 7: the export against the real API, Mongo, Azurite and Mailpit. A real upload gives the real rendition.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -113,9 +113,16 @@ test('A05 an unverified account is blocked, and exports after following the mail
   expect((await exported(page, 'Export TXT')).name).toMatch(/\.txt$/);
 });
 
-test('A01 PDF, TXT and copy through the real API on each template (AC-P12-01, 10, 11, 18)', async ({ page, context }) => {
+test('A01 PDF, TXT and copy through the real API on each template (AC-P12-01, 10, 11, 18)', async ({ page, context, browserName }) => {
   await ready(page);
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Chromium reads the real clipboard back. Firefox and WebKit grant no scripted clipboard read, so there the text the
+  // page hands to the real `writeText` is recorded on its way through (DD-P14-18).
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  else await page.addInitScript(() => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = async (text: string) => { (window as unknown as { copied: string }).copied = text; return write(text); };
+  });
+  const copied = () => browserName === 'chromium' ? page.evaluate(() => navigator.clipboard.readText()) : page.evaluate(() => (window as unknown as { copied: string }).copied);
   for (const templateId of ['T1', 'T2', 'T3']) {
     const document = fixture('four-pages', templateId);
     const { id } = await create(page, document);
@@ -132,7 +139,7 @@ test('A01 PDF, TXT and copy through the real API on each template (AC-P12-01, 10
     if (templateId === 'T1') {
       await button(page, 'Copy as text').click();
       await expect(page.locator('.export-note').getByText('Copied as text.')).toBeVisible();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(Buffer.from(txt.bytes).toString('utf8'));
+      expect(await copied()).toBe(Buffer.from(txt.bytes).toString('utf8'));
     }
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations.map(violation => violation.id), templateId).toEqual([]);
   }
@@ -178,7 +185,8 @@ test('A04 a blocked rendition: an alert, no file, and an event the real API acce
   const created = await create(page, fixture('one-page'));
   await upload(page, created.id, created.version);
   await openEditor(page, created.id);
-  await page.route('**/photo/rendition**', route => route.fulfill({ status: 503 }));
+  // The contract's 503 answer (a problem body), as the fixture export spec mocks its 500.
+  await page.route('**/photo/rendition**', route => route.fulfill({ status: 503, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Service unavailable', status: 503, code: 'service_unavailable', traceId: 'qa' }) }));
   const accepted = page.waitForResponse(response => response.url().endsWith('/api/v1/client-events'));
   let downloads = 0;
   page.on('download', () => { downloads++; });

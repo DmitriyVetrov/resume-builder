@@ -1,0 +1,15 @@
+- region "Sections":
+  - tabpanel "Sections":
+    - heading "Sections" [level=2]
+    - list "Resume sections":
+      - listitem:
+        - button "Header"
+      - listitem:
+        - button "Summary Text section"
+      - listitem:
+        - button "Experience Entries section"
+      - listitem:
+        - button "Skills List section"
+      - listitem:
+        - button "Languages Inline section"
+    - button "Add section"

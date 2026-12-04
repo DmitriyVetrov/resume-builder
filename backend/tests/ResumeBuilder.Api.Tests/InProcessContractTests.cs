@@ -12,6 +12,11 @@ public sealed class InProcessContractTests
   private static readonly string[] ExpectedOperations =
   [
     "DELETE /api/v1/account",
+    // MCP-01 (DD-MCP-30): consent and connected apps.
+    "DELETE /api/v1/account/connected-apps/{connectedAppId}",
+    "GET /api/v1/account/connected-apps",
+    "GET /api/v1/oauth/consent",
+    "POST /api/v1/oauth/consent",
     "DELETE /api/v1/resumes/{resumeId}",
     "DELETE /api/v1/resumes/{resumeId}/photo",
     "GET /api/v1/account/data-export",

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
 
 export const USER_A = '00000000-0000-4000-8000-000000000001';
@@ -9,6 +10,8 @@ const session = (id: string, emailVerified = true) => ({ authenticated: true, us
 export const run = (value: string, marks: Partial<Record<'bold' | 'italic' | 'underline', boolean>> = {}) => ({ kind: 'text', value, bold: false, italic: false, underline: false, ...marks });
 const shell = { hidden: false, listColumns: null, placement: null };
 export const entry = (n: number, title: string) => ({ id: sid(50 + n), title, organization: 'Org', location: '', start: null, end: null, dateText: '', description: [], pageBreakBefore: false });
+/** The default photo rendition: the contract declares `image/jpeg` only (P14 guard). */
+const JPEG = readFileSync(new URL('../fixtures/resumes/photo.jpg', import.meta.url));
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/p9vLWQAAAABJRU5ErkJggg==', 'base64');
 
 export function document(): Record<string, unknown> & { sections: { id: string; title: string; type: string; hidden: boolean; content: Record<string, unknown> }[]; title: string } {
@@ -68,8 +71,8 @@ export class EditorApi {
   private json(route: Route, status: number, body: unknown, headers: Record<string, string> = {}) {
     return route.fulfill({ status, contentType: 'application/json', headers: { 'Cache-Control': 'no-store', ...headers }, body: JSON.stringify(body) });
   }
-  private problem(route: Route, status: number, code: string, headers: Record<string, string> = {}) {
-    return route.fulfill({ status, contentType: 'application/problem+json', headers, body: JSON.stringify({ type: 'about:blank', title: 'Error', status, code, traceId: 'synthetic-trace' }) });
+  private problem(route: Route, status: number, code: string, headers: Record<string, string> = {}, extra: Record<string, unknown> = {}) {
+    return route.fulfill({ status, contentType: 'application/problem+json', headers, body: JSON.stringify({ type: 'about:blank', title: 'Error', status, code, traceId: 'synthetic-trace', ...extra }) });
   }
   private view(stored: Stored) {
     const { lastWrite: _lastWrite, ...rest } = stored;
@@ -96,7 +99,7 @@ export class EditorApi {
     if (!stored) return this.problem(route, 404, 'not_found');
     const tail = match![2] ?? '';
     if (method === 'GET' && !tail) { this.documentReads++; return this.json(route, 200, this.view(stored), { ETag: `"${stored.version}"` }); }
-    if (tail.startsWith('/photo/')  && method === 'GET') return route.fulfill({ status: 200, contentType: this.rendition ? 'image/jpeg' : 'image/png', headers: { 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' }, body: this.rendition ?? PNG });
+    if (tail.startsWith('/photo/')  && method === 'GET') return route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' }, body: this.rendition ?? JPEG });
     if (tail.startsWith('/snapshots') && method === 'GET') {
       const meta = { id: sid(80), resumeId: stored.id, resumeVersion: 3, reason: 'auto', createdAt: '2026-10-30T10:00:00.000Z', expiresAt: '2026-11-29T10:00:00.000Z' };
       if (tail === '/snapshots') return this.json(route, 200, { items: [meta], nextCursor: null });
@@ -124,7 +127,7 @@ export class EditorApi {
       return this.json(route, 200, { id: stored.id, version: stored.lastWrite.version, updatedAt: '2026-11-02T10:00:00.000Z', warnings: [] }, { ETag: `"${stored.lastWrite.version}"` });
     }
     if (!headers['if-match']) { this.violations.push('if-match missing'); return this.problem(route, 428, 'precondition_required'); }
-    if (headers['if-match'] !== `"${stored.version}"`) return this.problem(route, 412, 'version_mismatch');
+    if (headers['if-match'] !== `"${stored.version}"`) return this.problem(route, 412, 'version_mismatch', {}, { currentVersion: stored.version, updatedAt: '2026-11-01T10:00:00.000Z' });
     stored.version++;
     stored.document = parsed;
     stored.lastWrite = { key, hash, version: stored.version };
@@ -156,7 +159,7 @@ export class EditorApi {
   private photo(route: Route, stored: Stored, method: string, tail: string, headers: Record<string, string>, key: string) {
     this.photoCalls.push(`${method} ${tail}`);
     if (!key) this.violations.push('key photo');
-    if (headers['if-match'] !== `"${stored.version}"`) return this.problem(route, 412, 'version_mismatch');
+    if (headers['if-match'] !== `"${stored.version}"`) return this.problem(route, 412, 'version_mismatch', {}, { currentVersion: stored.version, updatedAt: '2026-11-01T10:00:00.000Z' });
     stored.version++;
     if (method === 'DELETE') { stored.photo = null; return this.json(route, 200, { id: stored.id, version: stored.version, updatedAt: '2026-11-02T10:00:00.000Z', deletedAt: null, purgeAt: null }); }
     const crop = tail === '/photo/crop' ? route.request().postDataJSON() : { x: 0, y: 0, width: 1, height: 1 };

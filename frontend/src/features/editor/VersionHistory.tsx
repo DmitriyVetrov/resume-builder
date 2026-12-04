@@ -4,6 +4,8 @@ import { Button, Dialog, StatusNotice } from '../../shared/ui';
 import { listSnapshots, type SnapshotSummary } from './api';
 import type { EditorSession } from './session';
 
+/** MCP-01 (ADR-056 §6): an AI client's session of edits starts with its own snapshot. */
+const REASONS: Record<string, string> = { before_export: 'Before an export', before_agent_edit: 'Before an AI edit', auto: 'Automatic' };
 const when = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export function VersionHistory({ session, onClose }: { session: EditorSession; onClose: () => void }) {
@@ -43,7 +45,7 @@ export function VersionHistory({ session, onClose }: { session: EditorSession; o
       {items.map(item => {
         const label = when.format(new Date(item.createdAt));
         return <li key={item.id}>
-          <span><strong>{label}</strong><small>{item.reason === 'before_export' ? 'Before an export' : 'Automatic'}</small></span>
+          <span><strong>{label}</strong><small>{REASONS[item.reason] ?? 'Automatic'}</small></span>
           <Button variant="secondary" disabled={busy} aria-label={`Restore ${label}`} onClick={() => void restore(item, label)}>Restore</Button>
         </li>;
       })}

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { document as seedDocument, EditorApi, PNG, RESUME_ID, run, USER_A, USER_B } from './editor-fixture';
 import { choose } from './select';
 
@@ -178,7 +178,7 @@ test('E10 entries are added, filled and moved; list items move with buttons', as
   const api = await open(page);
   await row(page, 'Experience').click();
   await page.getByRole('button', { name: 'Add entry' }).click();
-  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Role', exact: true })).toBeFocused();
   await page.keyboard.type('Third job');
   await page.getByRole('textbox', { name: 'Organization' }).fill('Núñez & Co');
   await choose(page.getByRole('combobox', { name: 'Start month' }), '3');
@@ -424,4 +424,29 @@ test('E18 local data is namespaced by user and sign-out removes it on request', 
   await expect.poll(async () => rows()).toEqual([]);
   const left = await page.evaluate(() => Object.keys(localStorage).filter(key => key.includes('00000000-0000-4000-8000-000000000001')));
   expect(left).toEqual([]);
+});
+
+// P14 (found by real-stack R08): the compact toolbar under a focused list item closed on the press that moved focus,
+// so the row actions under it moved before the release and the click was lost.
+test('E19 a row action or Add item pressed straight after typing in a list item takes effect', async ({ page }) => {
+  const api = await open(page);
+  const edit = page.getByRole('region', { name: 'Edit' });
+  const items = () => (api.main.document.sections[2]!.content.items as { text: { value: string }[] }[]).map(item => item.text.map(part => part.value).join(''));
+  const shown = () => edit.getByRole('textbox', { name: /^Item \d+$/ }).allTextContents();
+  await row(page, 'Skills').click();
+  await edit.getByRole('button', { name: 'Add item' }).click();
+  await page.keyboard.type('Chess');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Rust');
+  await edit.getByRole('button', { name: 'Move up item 4' }).click();
+  await expect.poll(shown).toEqual(['Go', 'SQL', 'Rust', 'Chess']);
+  await edit.getByRole('textbox', { name: 'Item 4' }).click();
+  await page.keyboard.type(' club');
+  await edit.getByRole('button', { name: 'Add item' }).click();
+  await expect(edit.getByRole('textbox', { name: 'Item 5' })).toBeFocused();
+  await page.keyboard.type('Go');
+  await edit.getByRole('button', { name: 'Delete item 1' }).click();
+  await expect.poll(shown).toEqual(['SQL', 'Rust', 'Chess club', 'Go']);
+  await expect(status(page)).toHaveText('Saved', { timeout: 10_000 });
+  expect(items()).toEqual(['SQL', 'Rust', 'Chess club', 'Go']);
 });

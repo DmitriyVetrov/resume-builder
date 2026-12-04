@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { EditorApi, RESUME_ID } from './editor-fixture';
@@ -184,6 +184,8 @@ test('Q10 a forced 422 sends one contract-valid, content-free event (ADR-037 §4
 });
 
 test('Q11 axe is clean per template, Tab reaches the toolbar and sections with a ring, no overflow at 390 px or 200% (NFR-06)', async ({ page }) => {
+  // Three templates with an axe pass each: 19.7 s in WebKit under the full run, timed out at 30 s in Firefox in P14 red (DD-P14-22).
+  test.setTimeout(60_000);
   for (const templateId of ['T1', 'T2', 'T3']) {
     const scoped = new EditorApi(fixture('rich-marks', templateId));
     await open(page, scoped);

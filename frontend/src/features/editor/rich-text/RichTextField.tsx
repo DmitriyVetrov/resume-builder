@@ -22,6 +22,30 @@ type Props = {
 type Formats = { bold: boolean; italic: boolean; underline: boolean; bullets: boolean; link: boolean; selection: boolean };
 const ACTION_META = 'richTextAction';
 
+// Whether a pointer button is held, set in the capture phase, so it is known before the blur the press causes.
+let pointerHeld = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', () => { pointerHeld = true; }, true);
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { pointerHeld = false; }, true);
+}
+
+/**
+ * Focus within a compact field, for its toolbar. A press elsewhere ends it only after the release and its click: the
+ * toolbar closing reflows the rows below, and a row action that moved between press and release lost its click (P14).
+ */
+function useFocusWithin(root: RefObject<HTMLDivElement | null>) {
+  const [inside, setInside] = useState(false);
+  const settle = () => setInside(root.current?.contains(document.activeElement) ?? false);
+  const onFocus = (event: { target: EventTarget }) => { if (root.current?.contains(event.target as Node)) setInside(true); };
+  const onBlur = (event: { relatedTarget: EventTarget | null }) => {
+    if (root.current?.contains(event.relatedTarget as Node | null)) return;
+    if (!pointerHeld) { setInside(false); return; }
+    // The click follows the release in the same task, so a timeout set on release runs after it.
+    window.addEventListener('pointerup', () => setTimeout(settle), { capture: true, once: true });
+  };
+  return { inside, onFocus, onBlur };
+}
+
 function readFormats(state: EditorState): Formats {
   return { bold: isMarkActive(state, 'bold'), italic: isMarkActive(state, 'italic'), underline: isMarkActive(state, 'underline'), bullets: isInBullets(state), link: linkAtSelection(state) !== null, selection: !state.selection.empty };
 }
@@ -110,10 +134,15 @@ function syncSelectionFromDom(view: EditorView) {
   view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, head)));
 }
 
+const attributes = (label: string, variant: RichTextVariant) =>
+  ({ role: 'textbox', 'aria-label': label, 'aria-multiline': String(variant === 'block'), spellcheck: 'true', class: 'rte-content' });
+
 /** The controlled editor (ADR-052). `value` and `onChange` carry only the contract AST; the engine stays in here. */
 export function RichTextField({ label, value, onChange, variant = 'block', onEnter, onPasteLines, autoFocus }: Props) {
+  const root = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  const focus = useFocusWithin(root);
   const emitted = useRef<Block[]>(value);
   const change = useRef(onChange);
   const enter = useRef(onEnter);
@@ -137,7 +166,7 @@ export function RichTextField({ label, value, onChange, variant = 'block', onEnt
     if (!mount) return;
     const editor: EditorView = new EditorView(mount, {
       state: EditorState.create({ doc: astToDoc(emitted.current, variant), plugins: [createKeymap(variant, enter, openLink), keymap(baseKeymap)] }),
-      attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': String(variant === 'block'), spellcheck: 'true', class: 'rte-content' },
+      attributes: attributes(label, variant),
       dispatchTransaction(transaction: Transaction) {
         const next = editor.state.apply(transaction);
         editor.updateState(next);
@@ -176,6 +205,9 @@ export function RichTextField({ label, value, onChange, variant = 'block', onEnt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A list item's label follows its position, so a move renames it (P14: the engine kept its first name).
+  useEffect(() => { view.current?.setProps({ attributes: attributes(label, variant) }); }, [label, variant]);
+
   // An outside change (undo, redo, reload) becomes a minimal replace, which keeps the caret where the change is.
   useEffect(() => {
     const editor = view.current;
@@ -206,7 +238,8 @@ export function RichTextField({ label, value, onChange, variant = 'block', onEnt
   const closeLink = () => { setLinking(null); view.current?.focus(); };
   const toolbar = <Toolbar label={label} variant={variant} formats={formats} run={run} onLink={() => openLink.current()} />;
   const compact = variant !== 'block';
-  return <div className={`rte ${compact ? 'rte-compact' : ''}`} data-empty={plainText(value) === '' || undefined}>
+  return <div ref={root} className={`rte ${compact ? 'rte-compact' : ''}`} data-empty={plainText(value) === '' || undefined}
+    data-focused={(compact && focus.inside) || undefined} onFocus={focus.onFocus} onBlur={focus.onBlur}>
     {!compact && <span className="rte-label">{label}</span>}
     {!compact && toolbar}
     <div ref={host} className="rte-host" />

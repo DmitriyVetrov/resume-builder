@@ -23,3 +23,8 @@ it('shows an unknown-path recovery link instead of an editor', () => {
   expect(screen.getByRole('link', { name: /home/i })).toHaveAttribute('href', '/');
   expect(screen.queryByRole('heading', { name: /editor/i })).not.toBeInTheDocument();
 });
+// MCP-01 (DD-MCP-19): the consent page of the OAuth flow is an SPA route.
+it('FR-01 /oauth/consent renders the consent page', async () => {
+  at('/oauth/consent?client_id=c');
+  expect(await screen.findByRole('heading', { level: 1, name: /connect/i })).toBeInTheDocument();
+});

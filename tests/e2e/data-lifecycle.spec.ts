@@ -1,6 +1,6 @@
 // P13 through the Vite build in three browsers: the data archive (AC-P13-14, AC-P13-18) and the CSP (AC-P13-11, AC-P13-16).
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Download, type Page } from '@playwright/test';
+import { expect, test, type Download, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { crc32 } from 'node:zlib';
@@ -53,6 +53,7 @@ function exportBody() {
   const resume = (id: string, document: Doc, extra: Record<string, unknown> = {}) => ({ id, version: 4, createdAt: '2026-10-01T08:00:00.000Z', updatedAt: UPDATED_AT, deletedAt: null, purgeAt: null, photo: null, document, ...extra });
   return {
     exportedAt: '2026-11-12T10:00:00.000Z',
+    connectedApps: [],
     account: { id: '00000000-0000-4000-8000-000000000001', email: 'person-a@example.invalid', createdAt: '2026-10-01T08:00:00.000Z', emailVerifiedAt: '2026-10-01T08:05:00.000Z' },
     resumes: [
       resume(ACTIVE, active, { photo: PHOTO('01934f6e-7a2b-7c3d-8e4f-200000000301') }),
@@ -73,6 +74,7 @@ async function account(page: Page, { holdRendition = false } = {}) {
     await route.fulfill({ status: 200, contentType: 'image/jpeg', body: JPEG }).catch(() => {});
   });
   await page.route('**/api/v1/client-events', route => route.fulfill({ status: 202 }));
+  await page.route('**/api/v1/account/connected-apps', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' }, body: '{"items":[]}' }));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/account#data');
   return { body, release: () => held.splice(0).forEach(done => done()) };
@@ -113,7 +115,10 @@ test('L02 Cancel downloads nothing; keyboard only, axe in every state, no overfl
   await axe('idle');
   let downloads = 0;
   page.on('download', () => { downloads++; });
-  await page.getByRole('button', { name: /download your data/i }).focus();
+  // P15 (AC-P15-16, P13 review minor): from a known position, the heading the section link focuses, Tab reaches the button.
+  await page.locator('#data').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /download your data/i })).toBeFocused();
   await page.keyboard.press('Enter');
   await page.getByLabel(/password/i).fill('synthetic-password-123');
   await page.keyboard.press('Enter');

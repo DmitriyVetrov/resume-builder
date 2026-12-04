@@ -22,7 +22,7 @@ function csrfToken() {
   try { return decodeURIComponent(value); } catch { return null; }
 }
 
-async function send(path: string, init?: RequestInit): Promise<unknown> {
+async function send(path: string, init?: RequestInit, text = false): Promise<unknown> {
   const headers = new Headers(init?.headers);
   headers.set('Accept', 'application/json');
   const method = (init?.method || 'GET').toUpperCase();
@@ -41,7 +41,12 @@ async function send(path: string, init?: RequestInit): Promise<unknown> {
     }
     throw new ApiError(response.status, problem, response.headers.get('Retry-After'));
   }
-  return response.status === 204 || response.status === 202 ? undefined : response.json();
+  return response.status === 204 || response.status === 202 ? undefined : text ? response.text() : response.json();
+}
+
+/** P15 (AC-P15-16): the answer's exact text, for a file the user keeps; a parse and re-serialise would change it. */
+export async function apiText(path: '/account/data-export', init?: RequestInit): Promise<string> {
+  return await send(path, init, true) as string;
 }
 
 export function apiRequest<P extends ApiPath>(path: P, init?: RequestOptions<P>): Promise<unknown> {

@@ -1,0 +1,31 @@
+PASS setup sign-up 
+PASS setup verify 
+PASS setup login 
+PASS AC-MCP-01 401 + resource_metadata Bearer resource_metadata="http://localhost:4192/.well-known/oauth-protected-resource/mcp"
+PASS AC-MCP-01 protected resource metadata {"resource":"http://localhost:4192/mcp","authorization_servers":["http://localhost:4192"],"scopes_supported":["resumes:read","resumes:write"],"bearer_methods_supported":["header"],"resource_name":"Resumiser"}
+PASS AC-MCP-01 AS metadata issuer=http://localhost:4192/
+PASS AC-MCP-01 DCR e3f10df89e036d452e043bc18091d0b5
+PASS AC-MCP-01 DCR rejects non-loopback http 
+PASS AC-MCP-01 pass 1 → consent page /oauth/consent?response_type=code&client_id=e3f10df89e036d452e043bc18091d0b5&redirect_uri=http%3A%2F%2F127.0.0.1%3A9999%2Fcb&scope=resumes%3Aread+resumes%3Awrite&resource=http%3A%2F%2Flocalhost%3A4192%2Fmcp&code_challenge=iM_FuxI3JxjM75ZY0A06Rfw4ba-z0z-hcQ0pQRlMcXA&code_challenge_method=S256&state=qa-state
+PASS AC-MCP-01 consent page is the SPA (frame-ancestors none) text/html
+PASS AC-MCP-01 describe {"clientId":"e3f10df89e036d452e043bc18091d0b5","clientName":"QA Client","redirectHost":"127.0.0.1","scopes":["resumes:read","resumes:write"],"resource":"http://localhost:4192/mcp"}
+PASS AC-MCP-01 decide approve 
+PASS AC-MCP-01 pass 2 → code, state, iss http://127.0.0.1:9999/cb
+PASS AC-MCP-01 tokens expires_in=3599
+PASS AC-MCP-01 code reuse rejected 
+PASS AC-MCP-03 initialize 
+PASS AC-MCP-03 tools/list list_resumes,get_resume_outline,get_section,list_templates,create_resume,update_header,set_contacts,add_section,update_section,remove_section,move_section,add_entry,update_entry,remove_entry,move_entry,replace_entries
+PASS AC-MCP-12 create_resume http://localhost:4192/resumes/01a1fd70-3429-71e8-a9bc-f2f9bfe65b4b/edit
+PASS AC-MCP-12 three element edits version 4
+PASS AC-MCP-12 stored document 
+PASS setup editor write 
+PASS AC-MCP-05 untouched target rebases; touched target conflicts ok / conflict
+PASS AC-MCP-07 before_agent_edit snapshot 2:auto 1:before_agent_edit
+PASS AC-MCP-06 read scope cannot write 
+PASS AC-MCP-02 bearer on /api/v1 → 401 
+PASS AC-MCP-10 connected apps 3 grants
+PASS AC-MCP-10 export lists connected apps, no token 
+PASS AC-MCP-10 revoke 
+PASS AC-MCP-10 revoked grant stops at once (one of the two tokens) 200,401
+PASS AC-MCP-01 refresh rotates; reuse revokes the grant 400 then 401
+SUMMARY 30/30 passed

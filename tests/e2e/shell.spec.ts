@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 // DD-P07-16: /resumes calls listResumes now; its heading, deep-link and axe checks moved to library.spec.ts.
 // DD-P08-12: the editor calls getResume now; its heading, region, tab, overflow and axe checks moved to editor.spec.ts (E16, E17).

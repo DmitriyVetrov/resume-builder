@@ -1,0 +1,80 @@
+[M b 22] Jonas EKWALL
+[M b 13] DevOps / Platform Engineer
+[M] DevOps / Platform Engineer with 8+ years building and scaling CI/CD and Kubernetes platforms on two public clouds and on-premises. Designs CI/CD with security built in (static and dynamic analysis, image signing, SBOM), GitOps with Argo CD, and reusable Terraform and Ansible modules. Strong Java/Spring, Python and event-driven troubleshooting; 11 years at a Big Four firm, 20 years in IT infrastructure.
+[M b 11] WORK EXPERIENCE
+[M b] Platform Engineer &amp; Founder | 2024 - Present
+[M i] Self-employed · Lausanne, Switzerland
+[M li] Build and run three small AI products on two clouds: <a href="https://example.invalid/aurora">Aurora.example</a>, <a href="https://example.invalid/brightnote">BrightNote.example</a>, <a href="https://example.invalid/kestrel">Kestrel.example</a>; own architecture, Kubernetes, Helm, Terraform and CI/CD.
+[M li] Supply-chain security in CI/CD: static analysis, image scanning, signed images and SBOM attestation.
+[M li] Full-stack development (TypeScript, Python, PostgreSQL) with AI-assisted engineering.
+[M li] Sole author of a patent application on trust verification across cloud and on-premises environments.
+[M b] DevOps Engineer | Jan 2026 - May 2026
+[M i] Northwind Analytics · Lausanne, Switzerland
+[M li] Delivered an internal LLM platform from concept to production, deployable as SaaS or on-premises.
+[M li] Built CI/CD pipelines for build, test, registry, Helm deployment and static analysis; infrastructure in Terraform.
+[M li] Hardened security with RBAC, mTLS, domain allow-listing and Kubernetes Secrets.
+[M b] Senior DevOps Engineer | Nov 2020 - Jun 2024
+[M i] Contoso Consulting · Client: a large retailer
+[M li] Ran Kubernetes clusters for more than 100 microservices under heavy production traffic, with reusable Terraform modules.
+[M li] Operated CI/CD at scale across several environments with canary releases, approvals and safe rollbacks.
+[M li] Reduced load balancer costs by more than 60% with a shared ingress and consolidated routing.
+[M li] Defined monitoring as code and wrote the runbooks the on-call rota used.
+[M li] Mentored a junior engineer and turned recurring escalations into documented, automated fixes.
+[M b] Application Engineer / DevOps | Aug 2019 - Oct 2020
+[M i] Fabrikam Hospitality · Hospitality SaaS
+[M li] Incident response and root cause analysis for services on a public cloud; Python and SQL data pipelines.
+[M b] Observability Platform Engineer | Oct 2018 - Jul 2019
+[M i] Tailspin Metrics · Observability and FinOps platform
+[M li] Escalation point for customer teams: troubleshooting and root cause analysis across cloud services.
+[M li] Built agent features, plugins and scripts; rolled out agent deployments with configuration management.
+[M b] IT Engineer | 2017 - 2018
+[M i] Litware Video · Video analytics, Zurich
+[M li] Video services: integrations, troubleshooting and Python automation for a global SaaS platform.
+[M b] Senior IT Specialist / Systems Engineer | 2006 - 2017
+[M i] Adatum Audit · Big Four
+[M li] Ran enterprise infrastructure across a region and built a new office from scratch; cut malware incidents by 90%.
+[M b] Systems Administrator / Programmer | 2001 - 2006
+[M i] Woodgrove Institute · Applied research
+[M li] Linux, BSD and Windows servers, SQL databases and backups; C++ and database tools.
+[S b] CONTACT
+[S] <a href="mailto:jonas.ekwall@example.invalid">jonas.ekwall@example.invalid</a>
+[S] <a href="tel:+41700000000">+41 70 000 00 00</a>
+[S] Lausanne, Switzerland
+[S] <a href="https://example.invalid/in/jekwall">example.invalid/in/jekwall</a>
+[S] Work permit B · available immediately
+[S b] LANGUAGES
+[S b] English
+[S] Fluent
+[S b] French
+[S] Intermediate, actively improving
+[S b] Ukrainian, Polish
+[S] Native
+[S b] TECHNICAL SKILLS
+[S b] Cloud &amp; messaging
+[S] Kubernetes, object storage, IAM, queues; Kafka (service integration)
+[S b] IaC &amp; config management
+[S] Terraform, Ansible, Puppet; reusable IaC modules and automation
+[S b] CI/CD &amp; GitOps
+[S] GitLab CI/CD, GitHub Actions, Argo CD, Helm, reusable pipeline templates
+[S b] Containers
+[S] Kubernetes (managed and on-premises), Docker, Docker Compose
+[S b] Programming
+[S] Python, Bash, TypeScript, SQL, C++; Java/Spring support
+[S b] DevSecOps &amp; supply chain
+[S] Static and dynamic analysis, image signing and SBOM, RBAC, mTLS
+[S b] Observability
+[S] Prometheus, Grafana, OpenTelemetry, log and trace platforms
+[S b] Systems &amp; networking
+[S] Linux, Windows, DNS, TCP/IP, HTTP/TLS, SMTP
+[S b] AI engineering
+[S] Coding assistants, local LLM serving
+[S b] CERTIFICATIONS &amp; EDUCATION
+[S b] Cloud Solutions Architect
+[S] Associate, 2026
+[S b] Terraform Associate
+[S] Associate, 2026
+[S b] Woodgrove Polytechnic
+[S] B.Sc., Information Systems, 1999 - 2003
+[S b] MENTORING PROGRAMME (LYON)
+[S b] 40% of gross salary covered
+[S] Regional subsidy for 6 months (<a href="https://example.invalid/programme">learn more</a>).

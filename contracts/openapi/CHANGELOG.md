@@ -2,6 +2,13 @@
 
 All changes to `openapi.yaml`. Versioning: semver per ADR-006 §5 (minor = additive, patch = descriptions and examples; breaking changes follow `docs/phases/P02/architecture/phase-plan.md` §9.3 and are marked `BREAKING (pre-release)` until the P15 release). Each entry names the phase and links the phase contract change log with the oasdiff report.
 
+## 1.3.0 — 2026-11-21 — BREAKING (pre-release)
+
+- Change: MCP-01 (MCP server, ADR-056), outside the phase sequence, on IMP-01's 1.2.0. Details and breaking-change analysis: `docs/blueprint/changes/MCP-01-mcp-server/contract-changelog.md`.
+- Additive: tag `Connections`; `GET /account/connected-apps` (`listConnectedApps`), `DELETE /account/connected-apps/{connectedAppId}` (`revokeConnectedApp`), `GET /oauth/consent` (`getOAuthConsent`), `POST /oauth/consent` (`decideOAuthConsent`), all `x-phase: MCP-01`, policy `global`; schemas `ConnectedApp`, `ConnectedAppList`, `OAuthScopeName`, `OAuthConsentRequest`, `OAuthConsentDecision`; responses `OAuthRequestInvalid`, `ConsentForbidden`; problem code `oauth_request_invalid` (400); `AccountDataExport.connectedApps`.
+- `SnapshotSummary.reason` gains `before_agent_edit` (server-made only; `CreateSnapshotRequest` is unchanged). oasdiff reports the new response enum value as breaking (`response-property-enum-value-added`, 3 errors, 1 warning), so this follows phase-plan §9.3 as TPL-01 did: decision DD-MCP-27, backend and frontend changed together, minor bump.
+- New companion contract files under `contracts/mcp/`: `tools.json` (the MCP tool catalogue), `templates.json`, `oauth.json`.
+
 ## 1.2.0 — 2026-11-15
 
 - Change: IMP-01 (CV import, ADR-055), outside the phase sequence. Details: `docs/blueprint/changes/IMP-01-cv-import/contract-changelog.md`.

@@ -1,0 +1,14 @@
+[M b 22] Alex Sample
+[M b 13] Platform Engineer
+[M] Builds platforms that product teams enjoy using.
+[M b 11] WORK EXPERIENCE
+[M b] Platform Engineer | 2024 - Present
+[M i] Example Systems · Springfield
+[M li] Ran the platform for twelve teams.
+[M li] Cut build times in half.
+[S b 8.5] CONTACT
+[S li] alex.sample@example.com
+[S li] Springfield
+[S b 8.5] SKILLS
+[S b] Kubernetes
+[S] Advanced

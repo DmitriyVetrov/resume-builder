@@ -153,7 +153,8 @@ class StaticPolicy(unittest.TestCase):
         for name in ('vitest', 'jsdom', '@testing-library/react', '@testing-library/jest-dom'):
             self.assertIn(name, {**front.get('dependencies', {}), **front.get('devDependencies', {})})
         e2e = json.loads(read('tests/e2e/package.json'))
-        self.assertEqual(set(e2e.get('devDependencies', {})), {'@playwright/test', '@axe-core/playwright'})
+        # P14 DD-P14-16: the contract guard (AC-P14-03) reads the contract with js-yaml and validates with Ajv.
+        self.assertEqual(set(e2e.get('devDependencies', {})), {'@playwright/test', '@axe-core/playwright', 'ajv', 'ajv-formats', 'js-yaml'})
         self.assertIn('ADR-041', read('docs/blueprint/DECISION-REGISTER.md'))
 
     def test_backend_lock_and_frontend_typescript_policy(self):

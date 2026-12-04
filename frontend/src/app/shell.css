@@ -117,7 +117,7 @@ header nav { display:flex; flex-wrap:wrap; gap:16px; }
 .resume-card:hover { box-shadow:var(--shadow-lg); }
 .resume-card:focus { outline:3px solid var(--color-focus); outline-offset:3px; }
 .card-title { display:flex; align-items:flex-start; gap:8px; min-width:0; }
-.card-title > h2 { min-width:0; } .card-title-edit { all:unset; cursor:text; border-radius:4px; overflow-wrap:anywhere; } .card-title-edit:hover { text-decoration:underline dotted; } .card-title-edit:focus-visible { outline:2px solid var(--ring); outline-offset:2px; } .card-rename-form { flex:1; min-width:0; }
+.card-title > h2 { min-width:0; } .card-title-edit { all:unset; display:flex; align-items:center; min-height:33px; /* P14: ≥ 32 px at a fractional offset in Firefox */ cursor:text; border-radius:4px; overflow-wrap:anywhere; } @media(max-width:1023px) { .card-title-edit { min-height:44px; } } .card-title-edit:hover { text-decoration:underline dotted; } .card-title-edit:focus-visible { outline:2px solid var(--ring); outline-offset:2px; } .card-rename-form { flex:1; min-width:0; }
 .resume-card h2 { font-size:20px; line-height:1.3; margin:0; }
 .resume-card h2.untitled { color:var(--color-muted-text); font-style:italic; font-weight:500; }
 .card-meta { margin:4px 0 0; color:var(--color-muted-text); }
