@@ -8,7 +8,7 @@ data "azurerm_client_config" "current" {}
 locals {
   # One host for the SPA and the API (cookies are SameSite=Strict, ADR-036). Its FQDN is <route config>.<environment
   # default domain>; the public_origin output checks that against what Azure created (DD-INF-05).
-  public_host = "public.${azurerm_container_app_environment.this.default_domain}"
+  public_host = "public.${azapi_resource.environment.output.properties.defaultDomain}"
 
   # Production's route rules (ADR-057 §2), catch-all last.
   api_prefixes = ["/api/", "/mcp", "/oauth/authorize", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/"]
@@ -166,22 +166,37 @@ resource "azurerm_storage_container" "app" {
 # --- Container Apps on the Consumption profile only ---------------------------------------------------------------
 
 # The Azure-managed network: no VNet, load balancer or public IP of ours to pay for (INF-02).
-resource "azurerm_container_app_environment" "this" {
-  name                       = "${var.prefix}-apps"
-  location                   = var.location
-  resource_group_name        = azurerm_resource_group.this.name
-  log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
-  logs_destination           = "log-analytics"
+# The mode is set explicitly (DD-INF4-18): since Container Apps express, an environment created without one is an
+# Express environment, which refuses Key Vault references and Azure Monitor logs. azurerm 4.81 cannot set the mode,
+# so the environment is created through azapi on the first GA API that has the property. The mode is fixed at creation.
+resource "azapi_resource" "environment" {
+  type      = "Microsoft.App/managedEnvironments@2026-07-01"
+  name      = "${var.prefix}-apps"
+  parent_id = azurerm_resource_group.this.id
+  location  = var.location
 
-  workload_profile {
-    name                  = "Consumption"
-    workload_profile_type = "Consumption"
+  body = {
+    properties = {
+      environmentMode  = "WorkloadProfiles"
+      workloadProfiles = [{ name = "Consumption", workloadProfileType = "Consumption" }]
+      appLogsConfiguration = {
+        destination               = "log-analytics"
+        logAnalyticsConfiguration = { customerId = azurerm_log_analytics_workspace.this.workspace_id }
+      }
+    }
   }
+  sensitive_body = {
+    properties = {
+      appLogsConfiguration = { logAnalyticsConfiguration = { sharedKey = azurerm_log_analytics_workspace.this.primary_shared_key } }
+    }
+  }
+
+  response_export_values = ["properties.defaultDomain"]
 }
 
 resource "azurerm_container_app" "api" {
   name                         = "api"
-  container_app_environment_id = azurerm_container_app_environment.this.id
+  container_app_environment_id = azapi_resource.environment.id
   resource_group_name          = azurerm_resource_group.this.name
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
@@ -265,7 +280,7 @@ resource "azurerm_container_app" "api" {
 
 resource "azurerm_container_app" "web" {
   name                         = "web"
-  container_app_environment_id = azurerm_container_app_environment.this.id
+  container_app_environment_id = azapi_resource.environment.id
   resource_group_name          = azurerm_resource_group.this.name
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
@@ -325,7 +340,7 @@ resource "azurerm_container_app" "web" {
 resource "azapi_resource" "routes" {
   type      = "Microsoft.App/managedEnvironments/httpRouteConfigs@2025-07-01"
   name      = "public"
-  parent_id = azurerm_container_app_environment.this.id
+  parent_id = azapi_resource.environment.id
 
   body = {
     properties = {

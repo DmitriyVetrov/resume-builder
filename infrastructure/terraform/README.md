@@ -16,7 +16,7 @@ All in one region, **Sweden Central** by default (see `location`), in one resour
 
 | Resource | Name | Demo profile |
 |---|---|---|
-| Container Apps environment | `<prefix>-apps` | Consumption profile only, in the Azure-managed network (no VNet of its own, ADR-058 Amendment 1) |
+| Container Apps environment | `<prefix>-apps` | Workload-profiles mode with the Consumption profile only, in the Azure-managed network (no VNet of its own, ADR-058 Amendment 1). The mode is set explicitly: without it Azure creates an Express environment, which refuses Key Vault references (DD-INF4-18) |
 | Container apps | `api`, `web` | api 0.5 vCPU / 1 GiB, web 0.25 / 0.5 GiB, **0 to 2 replicas**, images from GHCR by digest |
 | HTTP route configuration | `public` | `/api/`, `/mcp`, `/oauth/*`, `/.well-known/` → `api`; `/` → `web`; address `https://public.<environment domain>` |
 | Managed identity | `<prefix>-apps` | Key Vault Crypto User and Secrets User on the vault |
@@ -34,7 +34,7 @@ into Key Vault. You never type or see one.
 
 Tools on your machine (Linux or macOS):
 
-- Terraform **1.9 or newer**: `terraform version`.
+- Terraform **1.11 or newer**: `terraform version`.
 - Azure CLI: `az login`, then `az account set --subscription <id>`.
 - Docker with buildx (Docker Desktop or Docker Engine with the buildx plugin), running.
 - `jq`, `curl`, `git`, `python3` (for `test.sh`'s address check), and the GitHub CLI `gh` (or a token in `GHCR_TOKEN`).
@@ -261,3 +261,4 @@ testers who know it is a test system. Atlas pauses a free cluster after 30 days 
 | `StorageAccountAlreadyTaken` or a vault name in use | The names are global. Choose another `prefix`. A vault of your own from an earlier run is purged by `down`; to purge one by hand: `az keyvault purge --name <prefix>-vault --location <location>`. |
 | The smoke test fails at "HTTP is redirected to HTTPS" | The route configuration did not redirect plain HTTP. The demo works over HTTPS anyway. Report it, because the redirect is a production requirement. |
 | `down` fails half way | Run it again: `terraform destroy` continues with what is left. |
+| Apply fails on container app `api`: `ExpressKeyVaultSecretsNotSupported` | The environment was created as an Express environment, by the code before DD-INF4-18 (2026-12-05). Since then the environment is a different Terraform resource of the same name, so the old one must go first: run `down` (in the workflow, `confirm` = the prefix), then `up`. |

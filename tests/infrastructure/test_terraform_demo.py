@@ -150,6 +150,16 @@ def app(st, name):
     return one(st, 'azurerm_container_app', name)
 
 
+ENVIRONMENT_TYPE = 'Microsoft.App/managedEnvironments@'
+
+
+def environment(st):
+    """The Container Apps environment: an azapi resource, since azurerm cannot set its mode (DD-INF4-18)."""
+    found = [r['values'] for r in resources(st, 'azapi_resource') if r['values']['type'].startswith(ENVIRONMENT_TYPE)]
+    assert len(found) == 1, f'{len(found)} Container Apps environments'
+    return found[0]
+
+
 def env_of(container_app):
     return {e['name']: e for e in container_app['template'][0]['container'][0].get('env', [])}
 
@@ -220,12 +230,12 @@ def check_location(st):
 @guard
 def check_compute(st):
     problems = []
-    environment = one(st, 'azurerm_container_app_environment')
-    profiles = [{k: p.get(k) for k in ('name', 'workload_profile_type')} for p in environment.get('workload_profile') or []]
-    if profiles != [{'name': 'Consumption', 'workload_profile_type': 'Consumption'}]:
+    environment_ = environment(st)
+    profiles = environment_['body']['properties'].get('workloadProfiles')
+    if profiles != [{'name': 'Consumption', 'workloadProfileType': 'Consumption'}]:
         problems.append(f'workload profiles {profiles}')
-    if environment['name'] != 'demo-apps':
-        problems.append(f"environment {environment['name']}")
+    if environment_['name'] != 'demo-apps':
+        problems.append(f"environment {environment_['name']}")
     for name in ('api', 'web'):
         if app(st, name).get('workload_profile_name') != 'Consumption':
             problems.append(f'{name} is not on the Consumption profile')
@@ -389,12 +399,10 @@ def check_network(st):
     for kind in NETWORK_TYPES:
         if resources(st, kind):
             problems.append(f'{kind} present (billed network, INF-02)')
-    environment = one(st, 'azurerm_container_app_environment')
-    for key in ('infrastructure_subnet_id', 'infrastructure_resource_group_name'):
-        if environment.get(key):
-            problems.append(f'environment {key}={environment.get(key)}')
-    if environment.get('internal_load_balancer_enabled'):
-        problems.append('environment has an internal load balancer')
+    properties = environment(st)['body']['properties']
+    for key in ('vnetConfiguration', 'infrastructureResourceGroup'):
+        if properties.get(key):
+            problems.append(f'environment {key}={properties.get(key)}')
     return problems
 
 
@@ -406,7 +414,7 @@ def check_routes(st):
     route = routes[0]
     if route['name'] != 'public' or route['type'] != 'Microsoft.App/managedEnvironments/httpRouteConfigs@2025-07-01':
         problems.append(f"route config {route['name']} {route['type']}")
-    if route['parent_id'] != one(st, 'azurerm_container_app_environment')['id']:
+    if route['parent_id'] != environment(st)['id']:
         problems.append('route config is not on the environment')
     properties = route['body']['properties']
     if properties.get('customDomains'):
@@ -495,8 +503,8 @@ def check_logs(st):
         problems.append(f"workspace {workspace['name']} {workspace['sku']} {workspace['retention_in_days']}")
     if not workspace.get('daily_quota_gb') or not 0 < workspace['daily_quota_gb'] <= 0.16:
         problems.append(f"daily cap {workspace.get('daily_quota_gb')}")
-    environment = one(st, 'azurerm_container_app_environment')
-    if environment.get('log_analytics_workspace_id') != workspace['id'] or environment.get('logs_destination') != 'log-analytics':
+    logs = environment(st)['body']['properties'].get('appLogsConfiguration') or {}
+    if logs.get('destination') != 'log-analytics' or (logs.get('logAnalyticsConfiguration') or {}).get('customerId') != workspace['workspace_id']:
         problems.append('environment logs do not go to the workspace')
     for kind in FORBIDDEN_TYPES:
         if resources(st, kind):
@@ -527,7 +535,26 @@ def check_budget(st):
     return problems
 
 
-CHECKS = [check_location, check_compute, check_apps, check_images, check_storage, check_vault, check_roles, check_secrets,
+@guard
+def check_environment_mode(st):
+    """DD-INF4-18: an environment created without a mode is an Express one, which refuses Key Vault references and
+    Azure Monitor logs. azurerm cannot set the mode, so the environment is an azapi resource on an API that can."""
+    problems = []
+    if resources(st, 'azurerm_container_app_environment'):
+        problems.append('azurerm_container_app_environment present: it cannot set the mode, so Azure makes it Express')
+    environment_ = environment(st)
+    if environment_['type'] != f'{ENVIRONMENT_TYPE}2026-07-01':
+        problems.append(f"environment API {environment_['type']}")
+    mode = environment_['body']['properties'].get('environmentMode')
+    if mode != 'WorkloadProfiles':
+        problems.append(f'environment mode {mode}')
+    for name in ('api', 'web'):
+        if app(st, name).get('container_app_environment_id') != environment_['id']:
+            problems.append(f'{name} is not in the environment')
+    return problems
+
+
+CHECKS = [check_location, check_environment_mode, check_compute, check_apps, check_images, check_storage, check_vault, check_roles, check_secrets,
           check_atlas, check_network, check_routes, check_api_settings, check_email_acs, check_logs, check_budget]
 
 
@@ -582,8 +609,9 @@ def _drop(st, kind, name=None):
 
 MUTATIONS = {
     check_location: lambda st: _set(st, 'azurerm_storage_account', None, ('location',), 'westeurope'),
-    check_compute: lambda st: _set(st, 'azurerm_container_app_environment', None, ('workload_profile',),
-                                   [{'name': 'Consumption', 'workload_profile_type': 'Consumption'}, {'name': 'd4', 'workload_profile_type': 'D4'}]),
+    check_environment_mode: lambda st: environment(st)['body']['properties'].update(environmentMode='Express') or st,
+    check_compute: lambda st: environment(st)['body']['properties'].update(
+        workloadProfiles=[{'name': 'Consumption', 'workloadProfileType': 'Consumption'}, {'name': 'd4', 'workloadProfileType': 'D4'}]) or st,
     check_apps: lambda st: _set(st, 'azurerm_container_app', 'api', ('template', 0, 'min_replicas'), 1),
     check_images: lambda st: _set(st, 'azurerm_container_app', 'web', ('template', 0, 'container', 0, 'image'), f'ghcr.io/{OWNER}/resumiser-web:demo'),
     check_storage: lambda st: _set(st, 'azurerm_storage_account', None, ('account_replication_type',), 'GRS'),
@@ -831,7 +859,15 @@ class TerraformDemoTests(unittest.TestCase):
         self.assertTrue(pins['hashicorp/azurerm'].startswith('4.'), 'the task fixes azurerm 4.x (DD-INF-02)')
         locked = dict(re.findall(r'provider "registry\.terraform\.io/([^"]+)" \{\s*\n\s*version\s*=\s*"([^"]+)"', read(f'{TF}/.terraform.lock.hcl')))
         self.assertEqual({k.lower(): v for k, v in locked.items()}, {k.lower(): v for k, v in pins.items()})
-        self.assertRegex(read(f'{TF}/versions.tf'), r'required_version\s*=\s*">= 1\.9')
+        # DD-INF4-18 review R1: the environment's sensitive_body is a write-only argument, which needs Terraform 1.11.
+        self.assertRegex(read(f'{TF}/versions.tf'), r'required_version\s*=\s*">= 1\.11\.0"')
+        self.assertIn('Terraform **1.11 or newer**', read(f'{TF}/README.md'))
+        # The workspace key stays out of the state and the plan: in sensitive_body, not in body (mocked state cannot show it).
+        environment_block = re.search(r'(?ms)^resource "azapi_resource" "environment" \{\n(.*?)^\}', read(f'{TF}/main.tf'))
+        self.assertIsNotNone(environment_block, 'no azapi_resource.environment')
+        body, sensitive = re.search(r'(?ms)^  body = \{(.*?)^  \}\n  sensitive_body = \{(.*?)^  \}', environment_block.group(1)).groups()
+        self.assertNotIn('primary_shared_key', body)
+        self.assertRegex(sensitive, r'logAnalyticsConfiguration\s*=\s*\{\s*sharedKey\s*=\s*azurerm_log_analytics_workspace\.this\.primary_shared_key\s*\}')
         # INF-04: an active partial azurerm backend; its values come from backend.hcl (bootstrap.sh or the workflow).
         backend = re.search(r'(?ms)^  backend "azurerm" \{(.*?)^  \}', read(f'{TF}/versions.tf'))
         self.assertIsNotNone(backend, 'no active backend "azurerm" block')

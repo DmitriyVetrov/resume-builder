@@ -73,3 +73,12 @@ and its blob-role count also counted the `role assignment list` lines (it now co
 | `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. TD-26's check changed as in DD-INF4-17. |
 | `python3 -B -m unittest -k td24 test_terraform_demo` (red, review info) | 1 | `--federated-token ***` not in the output when az repeats its arguments. |
 | `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. |
+
+## Post-merge fix 3 — 2026-12-05 (DD-INF4-18)
+
+| Command | Exit | Result |
+|---|---|---|
+| `python3 -B -m unittest discover -s tests/infrastructure -p test_terraform_demo.py -k td01 -k td02 -k td03` (red) | 1 | 7 failures, assertions: `0 Container Apps environments` in `check_environment_mode` (new), `check_compute`, `check_network`, `check_routes` and `check_logs`, which now read the azapi environment; TD-01 passes. A first attempt that also dropped the mock of `azurerm_container_app_environment` failed on a harness error (the container apps' mocked environment ID), so that mock goes with the resource in green. |
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. `terraform validate` OK with the azapi environment. |
+| `python3 -B -m unittest discover -s tests/infrastructure -p test_terraform_demo.py -k td00` (red, review R1 of DD-INF4-18) | 1 | 1 failure, assertion: `required_version = ">= 1.11.0"` not found (it is `>= 1.9.0`). The new assertions on the workspace key (in `sensitive_body`, not in `body`) already hold on the green code (checked separately: not in body, present in sensitive_body). |
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green, review R1) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. |

@@ -14,12 +14,6 @@ mock_provider "azurerm" {
       id = "/subscriptions/00000000-0000-4000-8000-000000000000/resourceGroups/demo-demo"
     }
   }
-  mock_resource "azurerm_container_app_environment" {
-    defaults = {
-      id             = "/subscriptions/00000000-0000-4000-8000-000000000000/resourceGroups/demo-demo/providers/Microsoft.App/managedEnvironments/demo-apps"
-      default_domain = "calmriver-1a2b3c4d.germanywestcentral.azurecontainerapps.io"
-    }
-  }
   mock_resource "azurerm_key_vault" {
     defaults = {
       id        = "/subscriptions/00000000-0000-4000-8000-000000000000/resourceGroups/demo-demo/providers/Microsoft.KeyVault/vaults/demo-vault"
@@ -67,9 +61,15 @@ mock_provider "azurerm" {
 }
 
 mock_provider "azapi" {
+  # Every azapi resource gets these values; the environment (DD-INF4-18) reads the ID and default domain, the route
+  # configuration the FQDN.
   mock_resource "azapi_resource" {
     defaults = {
-      output = { properties = { fqdn = "public.calmriver-1a2b3c4d.germanywestcentral.azurecontainerapps.io" } }
+      id = "/subscriptions/00000000-0000-4000-8000-000000000000/resourceGroups/demo-demo/providers/Microsoft.App/managedEnvironments/demo-apps"
+      output = { properties = {
+        fqdn          = "public.calmriver-1a2b3c4d.germanywestcentral.azurecontainerapps.io"
+        defaultDomain = "calmriver-1a2b3c4d.germanywestcentral.azurecontainerapps.io"
+      } }
     }
   }
 }

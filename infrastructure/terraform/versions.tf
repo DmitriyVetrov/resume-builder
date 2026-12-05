@@ -1,6 +1,6 @@
 # INF-01 (ADR-058): the disposable demo stand. Production stays infrastructure/azure/main.bicep (ADR-057).
 terraform {
-  required_version = ">= 1.9.0"
+  required_version = ">= 1.11.0" # write-only sensitive_body of the azapi environment (DD-INF4-18)
 
   required_providers {
     azurerm = {

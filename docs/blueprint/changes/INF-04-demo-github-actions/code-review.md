@@ -43,3 +43,20 @@ No blocker, critical or major finding. One info: print az's failure output with 
 failure ever repeats it. Done test-first (TD-24 case "the login error repeats the token").
 
 Verdict: PASS
+
+## Post-merge fix 3 — 2026-12-05, range `main...fix/aca-environment-mode` (DD-INF4-18)
+
+| # | Severity | Finding | Resolution |
+|---|---|---|---|
+| 1 | major | `sensitive_body` is write-only in azapi 2.14 and needs Terraform 1.11+, while the module still declares `>= 1.9.0` and the README 1.9. | `required_version = ">= 1.11.0"`, README and suite comments; TD-00 asserts both (test-first). |
+| 2 | info | No regression check that the workspace key goes in `sensitive_body`; the mocked state cannot show write-only values. | TD-00 asserts it on the configuration: not in `body`, wired in `sensitive_body`. |
+
+Otherwise the body, domain export, migrated references and the documented down-then-up path are consistent with
+DD-INF4-18. Verdict: FAIL
+
+### D1 — 2026-12-05, range `c464769..1f795a7`
+
+Findings: **none.** Terraform now requires 1.11.0 or newer, and TD-00 asserts the workspace key's placement in
+`sensitive_body`.
+
+Verdict: PASS
