@@ -82,3 +82,12 @@ and its blob-role count also counted the `role assignment list` lines (it now co
 | `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. `terraform validate` OK with the azapi environment. |
 | `python3 -B -m unittest discover -s tests/infrastructure -p test_terraform_demo.py -k td00` (red, review R1 of DD-INF4-18) | 1 | 1 failure, assertion: `required_version = ">= 1.11.0"` not found (it is `>= 1.9.0`). The new assertions on the workspace key (in `sensitive_body`, not in `body`) already hold on the green code (checked separately: not in body, present in sensitive_body). |
 | `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green, review R1) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. |
+
+## Post-merge fix 4 — 2026-12-05 (DD-INF4-19)
+
+| Command | Exit | Result |
+|---|---|---|
+| `python3 -B -m unittest discover -s tests/infrastructure -p test_terraform_demo.py -k td14` (red) | 1 | 1 failure, assertion: `destroy without api_image: terraform … destroy -input=false -auto-approve`. |
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green) | 0 | 27 tests OK (TD-09 shellcheck clean); `Blueprint structure OK`; 16 + 16 workflow policy tests OK. |
+| `python3 -B -m unittest discover -s tests/infrastructure -p test_terraform_demo.py -k td09` (red, review R1 of DD-INF4-19) | 1 | 1 failure, assertion: `down.sh` uses `${OWNER,,}` (Bash 4; macOS has 3.2). The check covers every demo script and the Bash 4 forms `${x,,}`, `${x^^}`, `mapfile`, `readarray`, associative arrays, `&>>` and `${x@Q}`; no other script uses one. |
+| `bash docs/blueprint/changes/INF-04-demo-github-actions/suite.cmd` (green, review R1) | 0 | 27 tests OK; `Blueprint structure OK`; 16 + 16 workflow policy tests OK. Also `docker run bash:3.2`: `bash -n scripts/demo/down.sh` parses, and the placeholder line yields `ghcr.io/<owner>/resumiser-api@sha256:` with 64 zeros. |

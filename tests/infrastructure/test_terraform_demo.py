@@ -966,6 +966,8 @@ class TerraformDemoTests(unittest.TestCase):
                 if script.name != 'lib.sh':
                     self.assertRegex(text, r'(?m)^set -euo pipefail$')
                 self.assertNotRegex(text, r'(?m)^\s*set -[a-z]*x|set -o xtrace')
+                # The README supports macOS, whose /bin/bash is 3.2: no Bash 4 syntax (DD-INF4-19 review R1).
+                self.assertEqual([], re.findall(r'\$\{[A-Za-z_][A-Za-z0-9_]*(?:,,?|\^\^?)\}|\b(?:mapfile|readarray|declare -A|local -A)\b|&>>|\$\{[A-Za-z_][A-Za-z0-9_]*@[QEPAa]\}', text))
         modes = {line.split()[3]: line.split()[0] for line in run('git', 'ls-files', '-s', 'scripts/demo').stdout.splitlines()}
         for script in SCRIPTS:
             with self.subTest(executable=script):
@@ -1060,6 +1062,15 @@ class TerraformDemoTests(unittest.TestCase):
             result, calls = world.run('down.sh', stdin='demo\n', STUB_DELETED_VAULTS='1')
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn(' destroy', calls)
+            # DD-INF4-19: a fresh runner has no images.auto.tfvars.json, and destroy still evaluates the apps, whose
+            # image is required. down passes placeholder digests that the variables' own validation accepts.
+            destroy = next(line for line in calls.splitlines() if ' destroy ' in f'{line} ')
+            variables = read(f'{TF}/variables.tf')
+            for name in ('api', 'web'):
+                placeholder = re.search(rf'-var {name}_image=(\S+)', destroy)
+                self.assertIsNotNone(placeholder, f'destroy without {name}_image: {destroy}')
+                self.assertRegex(placeholder.group(1), rf'^ghcr\.io/{OWNER}/resumiser-{name}@sha256:0{{64}}$')
+                self.assertIn(f'"^ghcr\\\\.io/${{lower(var.github_owner)}}/resumiser-{name}@sha256:[0-9a-f]{{64}}$"', variables)
             self.assertIn('az keyvault purge --name demo-vault', calls)
             self.assertIn('az group exists --name demo-demo', calls)
             self.assertNotIn('gh api', calls)

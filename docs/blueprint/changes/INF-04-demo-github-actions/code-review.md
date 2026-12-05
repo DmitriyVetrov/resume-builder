@@ -60,3 +60,19 @@ Findings: **none.** Terraform now requires 1.11.0 or newer, and TD-00 asserts th
 `sensitive_body`.
 
 Verdict: PASS
+
+## Post-merge fix 4 — 2026-12-05, range `main...fix/down-without-images` (DD-INF4-19)
+
+| # | Severity | Finding | Resolution |
+|---|---|---|---|
+| 1 | major | `${OWNER,,}` needs Bash 4; on macOS's Bash 3.2 `down` stops with `bad substitution` before Terraform runs. `github_owner` is lowercase by validation already. | `$OWNER`; TD-09 now rejects Bash 4 syntax in every demo script (test-first). |
+
+Otherwise the placeholders match both image validations and reach only `destroy`; `test.sh` and bootstrap's state
+migration need no image values. Verdict: FAIL
+
+### D1 — 2026-12-05, range `f73eeb8..HEAD`
+
+Findings: **none.** The Bash 3.2 incompatibility is resolved and the placeholder digests stay valid; the new check
+rejects the earlier script and passes the current ones.
+
+Verdict: PASS

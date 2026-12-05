@@ -41,7 +41,12 @@ if ((yes == 0)); then
 fi
 
 stage "terraform destroy"
-tf destroy -input=false -auto-approve || fail "terraform destroy failed; run scripts/demo/down.sh again (README, Troubleshooting)"
+# Destroy still evaluates the apps, whose image is required, and a fresh runner has no images.auto.tfvars.json from up:
+# placeholder digests in the form the variables accept (github_owner is lowercase already); nothing is deployed from
+# them (DD-INF4-19).
+zero=$(printf '0%.0s' {1..64})
+tf destroy -input=false -auto-approve \
+  -var "api_image=ghcr.io/$OWNER/resumiser-api@sha256:$zero" -var "web_image=ghcr.io/$OWNER/resumiser-web@sha256:$zero" || fail "terraform destroy failed; run scripts/demo/down.sh again (README, Troubleshooting)"
 
 stage "purge the Key Vault"
 deleted=$(az keyvault list-deleted --subscription "$SUBSCRIPTION_ID" --resource-type vault --query "length([?name=='$vault'])" -o tsv) ||
