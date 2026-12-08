@@ -74,3 +74,15 @@ Test-plan changes found at red, recorded here and in `test-plan.md`:
 | `bash docs/phases/P02/tests/suite.cmd` | 0 (script) | 66/67; AC-P02-12 is the expected oasdiff report (DD-MCP-27), as before the rebase; reader `errors=0`. |
 | `bash scripts/ci/local.sh frontend` | 0 | 69 files / 670 tests, build, web image, OSV "No issues found". |
 | `bash scripts/ci/local.sh backend` | 1 | Architecture 14, Mcp 132, Toolchain 3 passed; Api 423 passed, 8 failed — all `P06FixtureTests`, which fail identically on `main` (IMP-02 `test-results.md`). |
+
+## Fix DD-MCP-39 (`offline_access` in the request) — 2026-12-08
+
+The first real Claude client on the demo stand got "This connection request is not valid" on the consent page:
+`/api/v1/oauth/consent` answered 400 for `scope=resumes:read resumes:write offline_access` (API logs, 4 attempts,
+2026-12-08 21:50–21:54 UTC). Branch `fix/mcp-offline-access-scope`. Test AU-24 replays that request.
+
+| Command (from `backend/`) | Exit | Result |
+|---|---|---|
+| `dotnet test tests/ResumeBuilder.Api.Tests --filter "FullyQualifiedName~Mcp01AuthTests.AU24\|FullyQualifiedName~Mcp01AuthTests.AU10\|FullyQualifiedName~Mcp01AuthTests.AU11"` (red) | 1 | 2 passed; AU-24 failed on its assertion: `Assert.Equal() Failure: Expected: 200, Actual: 400` (the consent description), the same answer as on the stand. |
+| `dotnet test tests/ResumeBuilder.Api.Tests --filter "FullyQualifiedName~Mcp01\|FullyQualifiedName~P13SecurityTests"` (green) | 0 | 74/74 (73 before, plus AU-24). |
+| `bash scripts/ci/local.sh backend` (green, from the repository root) | 0 | Architecture 14, Mcp 132, Toolchain 3, Api 445: all passed. |

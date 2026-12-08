@@ -29,6 +29,9 @@ public static class OAuthScopes
   public const string Write = "resumes:write";
   public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Read, Write };
 
-  public static string[] Parse(string? scope) => [.. (scope ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+  /// <summary>`offline_access` is not a resource scope: whether a refresh token is issued depends on the client's registered grant (DD-MCP-39).</summary>
+  public const string OfflineAccess = "offline_access";
+
+  public static string[] Parse(string? scope) => [.. (scope ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(s => s != OfflineAccess).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
   public static string Normalize(string? scope) => string.Join(' ', Parse(scope));
 }

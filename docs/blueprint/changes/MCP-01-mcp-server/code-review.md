@@ -51,3 +51,12 @@ Verdict: PASS
 ### Operator
 
 The review closed at D2 (two of the three deltas of ADR-051 Amendment 2). No minor or info findings were raised, so there are no follow-ups from the review itself; the design follow-ups (CIMD, error redirects for PKCE and resource errors) are in `decisions.md` (DD-MCP-17, DD-MCP-31, DD-MCP-36).
+
+## Fix DD-MCP-39 — review 2026-12-08
+
+`codex exec --sandbox read-only` with `.claude/review-prompt.md` over `git diff main...HEAD` of
+`fix/mcp-offline-access-scope` (red `b8f0592`, green `7d2bbb8`). No findings: AU-24 reproduces the failure seen on
+the demo stand and covers consent, token issuance and MCP access; existing tests unchanged; resource-scope
+validation and the refresh-grant restriction of review R1 preserved; within allowed paths; `git diff --check` clean.
+
+Verdict: PASS

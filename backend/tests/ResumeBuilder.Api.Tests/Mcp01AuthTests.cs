@@ -382,6 +382,31 @@ public sealed class Mcp01AuthTests(P07Containers containers)
     Assert.Equal(HttpStatusCode.OK, (await Rpc(host, json["access_token"]!.ToString(), "tools/list")).Status);
   }
 
+  /// <summary>
+  /// AU-24 (DD-MCP-39): a real Claude client asks for `offline_access` beside the resource scopes, as the server
+  /// metadata advertises it. The consent page must describe the request, and the approved flow must end in tokens
+  /// with a refresh token; `offline_access` is not a resource scope and is not shown.
+  /// </summary>
+  [Fact]
+  public async Task AU24OfflineAccessInTheRequestIsAccepted()
+  {
+    using var host = Host(containers);
+    var user = await SignIn(host);
+    var clientId = await RegisterClient(host);
+    var (verifier, challenge) = Pkce();
+    var parameters = AuthorizeParameters(clientId, challenge, scope: "resumes:read resumes:write offline_access");
+    using (var first = await Authorize(Anonymous(host), parameters)) Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
+    var described = await user.Api.Get("/api/v1/oauth/consent?" + Query(parameters.Where(p => p.Key is not ("response_type" or "state")).ToDictionary()));
+    Assert.Equal(200, described.Code);
+    described.AssertValid("OAuthConsentRequest");
+    Assert.Equal(["resumes:read", "resumes:write"], described.Json["scopes"]!.AsArray().Select(s => s!.ToString()));
+    Assert.Equal(204, (await Decide(user, parameters, "approve")).Code);
+    using var second = await SecondPass(user, parameters);
+    var json = await TokenRequest(host, Exchange(clientId, RedirectQuery(second)["code"], verifier));
+    Assert.False(string.IsNullOrEmpty(json["refresh_token"]?.ToString()));
+    Assert.Equal(HttpStatusCode.OK, (await Rpc(host, json["access_token"]!.ToString(), "tools/list")).Status);
+  }
+
   [Fact]
   public async Task AU22ATokenOfAnAccountPendingDeletionIsRejected()
   {
