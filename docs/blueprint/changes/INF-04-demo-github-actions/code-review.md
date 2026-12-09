@@ -76,3 +76,14 @@ Findings: **none.** The Bash 3.2 incompatibility is resolved and the placeholder
 rejects the earlier script and passes the current ones.
 
 Verdict: PASS
+
+## Post-merge fix 5 — 2026-12-09, range `main...fix/mail-delivery-diagnostics` (DD-INF4-20)
+
+| # | Severity | Finding | Resolution |
+|---|---|---|---|
+| 1 | minor | `test-results.md`: the red run reports five failures and promises to name the fifth, but the green record says its log was lost; reproduce the red run with retained output. | Reproduced on `100571c` with the log kept: the fifth is `HostTests.ReadinessSucceedsWhenPinnedMongoResponds`, `ENV_MISSING RESUMISER_MONGO_IMAGE` (set only by `scripts/ci/backend.sh`); record corrected. |
+
+No blocking implementation findings: the change stays in DD-INF4-20's allowed scope, preserves the alert parser, and
+logs only exception types and status codes; existing tests unchanged. The reviewer's sandbox could not run .NET.
+
+Verdict: PASS

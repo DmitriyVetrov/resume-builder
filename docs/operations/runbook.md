@@ -62,7 +62,7 @@ All are counts or fixed names, never content (P13 tests O01, O02). Log Analytics
 |---|---|---|---|
 | `account_purge_pending {PendingCount} of {DueCount}` | Warning | Some due erasures failed this run | Alert if it repeats for 4 runs (1 h): the 24 h bound is at risk |
 | `account_deletion_notice_undelivered` | Warning | The deletion notice could not be sent; the erasure went on | None per event; watch the mail provider |
-| `account_mail_delivery_failed {FailedCount} … {LongDeferralCount}` | Warning | Verification or reset mail is being retried | Alert when `LongDeferralCount` > 0 |
+| `account_mail_delivery_failed {FailedCount} … {LongDeferralCount} …, last error {ErrorKind}` | Warning | Verification or reset mail is being retried; `ErrorKind` names the last failure by type only, e.g. `SmtpException(MustIssueStartTlsFirst) <- AuthenticationException` (sign-in or TLS), `SmtpException(GeneralFailure) <- SocketException(ConnectionRefused)` (server unreachable), `InvalidOperationException` (body unreadable with this key ring, §5) | Alert when `LongDeferralCount` > 0 |
 | `resume_lifecycle_pending {PendingCount} of {AttemptedCount}` | Warning | Purges or photo removals did not finish | Alert if it repeats for 4 runs |
 | `trash_expiry_pending {PendingCount} of {AttemptedCount}` | Warning | Expired resumes are hidden but not yet deleted | The lifecycle job retries; alert if it repeats |
 | `scheduled_job_failed {Job}` | Warning | A job threw | Check store connectivity |
